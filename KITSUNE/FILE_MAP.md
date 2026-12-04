@@ -44,3 +44,24 @@ All paths below are source files on `dev`, not files in this planning folder. In
 - Localized onboarding strings outside the English Gecko brand resources need a careful translation sweep.
 - `configs/phoenix/ironfox.cfg` has inherited preference names and IronFox service references that require a separate service audit.
 - Inherited internal namespaces and paths remain unchanged intentionally.
+
+## Launcher and notification icon implementation
+
+| Path | Change |
+| --- | --- |
+| scripts/prebuild-if.sh | Removes upstream default launcher foreground/monochrome and status-logo resources before applying the overlay; removes per-channel foreground vectors and legacy launcher WebPs; normalizes ic_launcher_background to #010101 for main, debug, nightly, and beta; removes the release round-icon WebP fallback too. |
+| patches/fenix-overlay/app/src/main/res/drawable-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher_foreground.png | Density-qualified transparent Kitsune launcher foreground derived from app.png. |
+| patches/fenix-overlay/app/src/main/res/drawable-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher_monochrome.png | Matching all-white alpha silhouette used as the Android themed-icon layer. |
+| patches/fenix-overlay/app/src/main/res/drawable-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_status_logo.png | Square density-qualified small-notification glyph derived from notification.png, matching Fenix's existing R.drawable.ic_status_logo references. |
+| patches/fenix-overlay/app/src/{debug,release,nightly,beta}/res/mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.png and ic_launcher_round.png | Legacy/default and round launcher PNG fallbacks for all four channel source sets. |
+| patches/fenix-overlay/app/src/release/res/values/ic_launcher_background.xml | Sets stable adaptive-icon background to #010101. |
+| patches/fenix-overlay/app/src/release/res/values/ic_launcher_private_background.xml | Sets the private launcher background to #010101. |
+| patches/fenix-overlay/app/src/main/java/org/mozilla/fenix/iconpicker/AppIcon.kt | Uses the Kitsune foreground for the default icon preview in Fenix's app-icon picker. |
+
+Root upload inputs app.png and notification.png are removed after resource integration. The old unused ic_ironfox_status_logo.xml overlay was removed; the source's actual notification resource is ic_status_logo.
+
+### Remaining visual assets
+
+- Alternative icon-picker options still include inherited upstream icon designs and need a separate choice/rebrand pass.
+- Splash-screen and onboarding illustrations, about-screen artwork, and store artwork are not all replaced by this integration.
+- Verify mask compatibility and rendered sizes on actual launchers/devices before release.

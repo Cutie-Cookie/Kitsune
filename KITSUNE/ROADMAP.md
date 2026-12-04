@@ -9,7 +9,9 @@ Priorities are ordered by dependencies, not by visual appeal.
 - [ ] Check package namespace availability and make the final app-ID decision before any public release.
 - [ ] Validate the custom shared-user ID behavior; decide whether to keep it or remove shared-user functionality.
 - [ ] Audit the app label, about screen, settings strings, onboarding strings, and all supported locales for remaining user-visible IronFox branding.
-- [ ] Replace launcher, adaptive, monochrome, notification, splash, and store assets with the approved Kitsune fox identity.
+- [x] Integrate the default Kitsune adaptive launcher foreground/background, monochrome layer, standard notification small icon, and legacy density fallbacks for debug/release/nightly/beta.
+- [ ] Verify launcher masking, themed icons, and notification glyph sizing on Android 13 devices, including the target itel A666L.
+- [ ] Rebrand remaining alternative icon-picker choices, splash/onboarding artwork, about-screen artwork, and store assets.
 
 ## P0 — Separate infrastructure
 

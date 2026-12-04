@@ -78,3 +78,19 @@
 **Reason:** The variable is declared `readonly` after `env_override.sh` is sourced and is consumed by prebuild substitutions. The existing override hook therefore cannot replace these computed values. Updating the two source assignments is the narrowest way to make those generated UI substitutions display Kitsune.
 
 **Maintenance note:** The file's upstream comment discourages direct edits. This change is a documented exception because no functioning override is available for this specific computed value. Revisit it if upstream introduces a supported brand-name override hook.
+
+## D-012 — Separate the adaptive launcher layers
+
+Decision: Treat the supplied app.png as artwork for an Android adaptive launcher icon, not as a single square launcher bitmap. Use a transparent foreground resource and set the launcher background separately to exact #010101. Add a white monochrome layer for themed icons.
+
+Reason: Android applies launcher masks to adaptive icons. Keeping the background out of the foreground prevents baked-in frames, permits the system mask to work correctly, and gives Android 13 launchers a dedicated monochrome layer when themed icons are enabled and supported. The foreground artwork is centered within a 64 dp square inside the 108 dp canvas, below the 66 dp safe-zone boundary.
+
+Impact: Density-specific resources are supplied for mdpi, hdpi, xhdpi, xxhdpi, and xxxhdpi. The default and round launcher fallbacks are also supplied for all four app variants.
+
+## D-013 — Replace the real Fenix small-notification icon resource
+
+Decision: Replace Fenix's ic_status_logo vector resource with a trimmed white alpha-mask PNG derived from notification.png, keeping the same Android resource name used by Fenix notification builders.
+
+Reason: The regular Fenix notification code references R.drawable.ic_status_logo; the old ic_ironfox_status_logo.xml was not that resource. Using the actual resource name updates regular Fenix small notifications without changing notification-builder code.
+
+Impact: Use square 24 dp source canvases with density-qualified PNG variants. Preserve the source glyph's alpha silhouette, normalize its RGB to white, and center the content on the square canvas so transparent padding—not an oversized source image—controls the glyph bounds. Private-browsing notifications use a separate Android Components icon and are intentionally unchanged.

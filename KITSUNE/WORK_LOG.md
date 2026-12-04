@@ -98,3 +98,64 @@ No APK/AAB build, full source acquisition, prebuild, Gradle compilation, device 
 
 - `scripts/env_common.sh` contains an upstream warning against direct edits. The `IRONFOX_NAME` display variable is computed as a read-only value after `env_override.sh` is sourced, so the override file cannot change it. The two release/nightly values were changed directly as a narrow documented exception because `scripts/prebuild-if.sh` consumes them for user-visible name substitutions.
 - Planning notebook content and validation additions were published in plan commits `ce98d2cfd4c28dafae19975c7906a703dec5b608` and `20080450691c837f7fa6e88370055cb697e7e296`.
+
+## 2026-12-05 — Kitsune launcher and notification icon integration
+
+### Source baseline and inputs
+
+- Repository: Cutie-Cookie/Kitsune; source branch: dev.
+- Source head when the uploaded files were first inspected: 8217b7de7e04ce11454b4f5093e99e43312929b7.
+- Pinned Firefox/Fenix source used for resource-name and source-set inspection: Gecko 161.0.1, revision 33d569888c777e03a147c8318550602589eca55d.
+- User-supplied root inputs on dev: app.png and notification.png, both 1254×1254.
+- app.png was opaque RGB, not an alpha PNG. The image was separated into a transparent launcher foreground and a distinct background resource. The background color was fixed to the user-specified #010101; source artwork itself was not modified or redrawn.
+- The artwork's extracted alpha bounds were 1149×829 px. It is centered within a 64 dp square inside Android's 108 dp adaptive-icon canvas, below the 66 dp safe zone so launcher masks do not intentionally crop the artwork.
+- notification.png was RGBA. Its nontransparent bounds were x=8..1247 and y=86..1058 (1240×973 px). The output keeps the source alpha silhouette, normalizes RGB to white, trims empty space, and centers the glyph within square 24 dp canvases at each density.
+
+### Source investigation
+
+- Checked the exact pinned Fenix source and found the standard notification-builder resource name is R.drawable.ic_status_logo (referenced in NotificationBase.kt, PoweredByNotification.kt, NotificationManager.kt, and Core.kt). The prior ic_ironfox_status_logo.xml overlay file was not the resource used by these notification builders.
+- Identified independent Fenix resource source sets: main, debug, nightly, beta, and release. The channel-specific foreground vectors, launcher WebP density fallbacks, and background colors would otherwise override or bypass a main-only artwork change.
+- Checked Fenix adaptive resources: adaptive launcher XML references the foreground, background, and (where defined) monochrome resources; standard notification builders keep referring to R.drawable.ic_status_logo.
+- The private-browsing persistent notification uses a separate Android Components icon and was intentionally not changed.
+
+### Source changes and commits on dev
+
+1. 036c5772510bf8f03ddc42c50d2ab5885a2f9c37 — feat: integrate Kitsune launcher and notification icons
+   - Added density-qualified launcher foreground and Android themed monochrome PNGs under patches/fenix-overlay/app/src/main/res/drawable-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/.
+   - Added density-qualified notification resources under the same main drawable density directories, using the resource name ic_status_logo.
+   - Added stable release launcher background resources with #010101, including the private icon background.
+   - Added the Fenix AppIcon.kt overlay with the default preview foreground changed to R.drawable.ic_launcher_foreground.
+   - Updated scripts/prebuild-if.sh to remove the source notification vector and the old unused icon resource; removed the processed root input PNGs and superseded default release vector/WebP resources.
+2. 6be3e6079fa77c0b4b11fd657deda5f55f690373 — fix: cover all Kitsune launcher variants and fallbacks
+   - Added 40 legacy launcher fallback PNGs: default and round icons, five densities, across debug, release, nightly, and beta.
+   - Extended prebuild cleanup to remove the upstream foreground vectors and legacy icon WebPs in debug/nightly/beta as well as stable release.
+   - Normalized ic_launcher_background for the main, debug, nightly, and beta Fenix source sets.
+3. 82aada77d95cf0dbbb40fe001c6d5ae69131ae58 — fix: correct launcher background resource substitution
+   - Replaced a fragile capture-based sed replacement with a literal exact-color replacement for #010101.
+4. 5e09486c40c7e41008a95dd6e6a2e39c1dea68cd — fix: keep status notification icon on square canvas
+   - Replaced the initially rectangular notification outputs with square 24/36/48/72/96 px canvases. This avoids relying on Android to resize a non-square small-icon drawable; the visible glyph is centered and uses transparent vertical padding.
+
+### Paths changed/added/removed
+
+- Modified: scripts/prebuild-if.sh.
+- Modified: patches/fenix-overlay/app/src/release/res/values/ic_launcher_background.xml and ic_launcher_private_background.xml.
+- Added: patches/fenix-overlay/app/src/main/java/org/mozilla/fenix/iconpicker/AppIcon.kt.
+- Added: five density variants each of ic_launcher_foreground.png, ic_launcher_monochrome.png, and ic_status_logo.png under the main Fenix overlay drawable resources.
+- Added: 40 legacy launcher fallback PNG resources under patches/fenix-overlay/app/src/{debug,release,nightly,beta}/res/mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/, both ic_launcher.png and ic_launcher_round.png.
+- Removed from the processed overlay/source flow: old default launcher foreground and monochrome vector resources, the actual upstream ic_status_logo.xml (replaced by PNG density resources), the unused ic_ironfox_status_logo.xml, upstream default channel launcher WebPs/vectors, and root source inputs app.png and notification.png.
+
+### Static validation performed
+
+- Read back the latest dev tree and confirmed the root source PNGs are gone; five main foreground, five monochrome, and five status-logo density paths exist; ten legacy launcher resources exist in each of the four Fenix channel source sets; and the old release default WebP fallbacks are absent from the overlay.
+- Re-read the prebuild script's updated block and confirmed the resource removal, per-channel fallback cleanup, and exact background-color substitution statements are present.
+- Re-read the release launcher background XML and confirmed the exact value #010101.
+- Read back generated PNG assets through GitHub and image inspection. The generated launcher foreground, monochrome layer, status icon, and legacy fallback resources are valid PNG assets.
+- Confirmed the default app-icon preview references the new Kitsune foreground resource.
+- No full source acquisition, prebuild.sh, lint, Gradle resource merge, APK/AAB build, emulator installation, or physical-device test was run. No APK was built.
+
+### Remaining risks and next checks
+
+- The icon resources have not been rendered on the target itel A666L or another Android 13 launcher. Verify adaptive mask behavior, themed monochrome appearance, and status-bar glyph size/contrast on device before release.
+- Alternative icon-picker choices still use upstream artwork; splash/onboarding, about-screen, and store artwork still need a separate branding pass.
+- Static source inspection does not prove overlay application, resource merging, or runtime behavior. Perform those checks only when source acquisition/prebuild/device validation is authorized.
+- No private or personal information was added to project documentation.

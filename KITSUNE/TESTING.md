@@ -57,3 +57,17 @@ Never run a full APK build unless explicitly requested. If a build is requested,
 - **Patch registration:** the Fenix branding patch is present in `scripts/patches.yaml` under its Kitsune name.
 
 These checks are static only. They do not replace applying the full patch stack to a fresh source tree or building/running the browser.
+
+## 2026-12-05 — Static icon/resource validation
+
+- Inspected the supplied root app.png and notification.png from dev before processing. Both were 1254×1254 PNG files. app.png was opaque RGB; its artwork was separated into an alpha foreground while the adaptive background was set independently to exact #010101. The extracted visible-art bounds were 1149×829 px before scaling.
+- Kept the adaptive foreground artwork inside a 64 dp square on the 108 dp canvas. This is inside Android's documented 66 dp safe zone; it was not cropped to a round/squircle mask.
+- Generated five Android density variants (mdpi through xxxhdpi) each for the foreground and monochrome layer. Confirmed the five resource paths exist on dev and opened generated PNGs through image inspection.
+- Verified the existing adaptive-icon XML points to @drawable/ic_launcher_foreground and @drawable/ic_launcher_monochrome. Updated the app-icon picker default foreground reference to the Kitsune resource.
+- Inspected pinned Fenix source commit 33d569888c777e03a147c8318550602589eca55d and confirmed standard notification builders use R.drawable.ic_status_logo. The original notification art's visible alpha bounds were 1240×973 px; the resource set was trimmed to that content, normalized to white RGB while retaining its alpha, and centered on square 24 dp density canvases.
+- Added legacy 48/72/96/144/192 px launcher and round-launcher fallbacks for debug, release, nightly, and beta; confirmed ten fallback resources exist in each channel source set.
+- Read back scripts/prebuild-if.sh and confirmed it removes superseded source-set foreground vectors and legacy WebPs, replaces the source notification vector before overlay application, and normalizes the main/debug/nightly/beta adaptive background color to #010101.
+- Verified root app.png and notification.png are removed after integration, five launcher foreground resources exist, five monochrome resources exist, and five status-logo resources exist in the main overlay.
+- Corrected the notification PNGs to square density-sized canvases after the initial rectangular crop so Android receives a conventional square small-icon drawable.
+
+These are repository/resource-level checks only. No prebuild, Gradle resource merge, Android build, emulator test, visual inspection on an installed app, or itel A666L device test was run. OEM launcher masks and Android 13 themed-icon rendering remain unverified.

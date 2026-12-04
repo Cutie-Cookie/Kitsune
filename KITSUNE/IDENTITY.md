@@ -22,7 +22,8 @@ Kitsune's new package IDs intentionally differ from IronFox's IDs. A Kitsune APK
 ## Visual identity
 
 - Mascot: white kitsune/fox face, sleepy or mischievous expression, pink/red facial markings, spirit-flame and sparkle motifs.
-- Main background: midnight navy.
+- Main application UI background direction: midnight navy.
+- Launcher icon background: exact `#010101`, implemented as the adaptive-icon background layer rather than baked into the foreground PNG.
 - Primary foreground: white.
 - Accent: spirit pink.
 - Secondary accent: lavender.
@@ -38,6 +39,20 @@ Keep launcher, round launcher, monochrome/adaptive icon, notification, onboardin
 - `patches/gecko-overlay/ironfox/branding/ironfox*/` provides English Gecko brand strings and remoting/display names.
 - `scripts/env_common.sh` provides the Kitsune release/nightly display name used by prebuild substitutions.
 - `templates/updates.json` and `templates/updates-nightly.json` use the Kitsune package IDs.
+
+## Launcher and notification icon implementation
+
+The supplied root files app.png and notification.png are source inputs only. They are processed into Android resources and removed from the repository root after integration.
+
+- The launcher artwork is split into a transparent foreground and a separate exact #010101 adaptive-icon background. The extracted art is centered in a 64 dp square inside Android's 108 dp adaptive-icon canvas, staying inside the 66 dp safe zone without cropping.
+- Density-specific foreground resources are under patches/fenix-overlay/app/src/main/res/drawable-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher_foreground.png.
+- Matching all-white alpha-mask resources provide the Android 13 themed-icon layer through ic_launcher_monochrome.png in the same density folders.
+- Default and round legacy launcher fallbacks are supplied for debug, release, nightly, and beta under their channel-specific mipmap density folders.
+- The release adaptive-icon background and private-background color resources both use #010101; prebuild normalizes the corresponding main, debug, nightly, and beta source-set colors.
+- Standard Fenix notifications use R.drawable.ic_status_logo. The transparent white glyph is trimmed to its nontransparent bounds, normalized to white RGB while retaining alpha, and placed on a square density-sized canvas. Its resources replace the upstream vector at the same resource name.
+- The app-icon picker default preview points to R.drawable.ic_launcher_foreground so its preview uses the same Kitsune artwork.
+
+These integrations have received static source/resource inspection only. Android rendering, launcher-mask behavior, themed-icon appearance, and status-bar sizing still require device/runtime verification. Alternative icon-picker choices and splash/store artwork are not all rebranded by this pass.
 
 ## Names intentionally retained internally
 
