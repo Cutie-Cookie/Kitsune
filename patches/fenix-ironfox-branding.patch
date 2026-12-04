@@ -102,7 +102,7 @@ diff --git a/mobile/android/fenix/app/build.gradle b/mobile/android/fenix/app/bu
 @@ -139,1 +139,1 @@
 -                    "sharedUserId": "org.mozilla.firefox.sharedID",
 +                    "sharedUserId": "dev.kitsune.browser.sharedID",
-@@ -145,1 +145,0 @@
+@@ -145,1 +144,0 @@
 -            applicationIdSuffix ".firefox"
 @@ -156,1 +155,1 @@
 -                    "sharedUserId": "org.mozilla.firefox.sharedID",
