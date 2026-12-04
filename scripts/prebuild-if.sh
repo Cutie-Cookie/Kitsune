@@ -596,6 +596,19 @@ function prepare_fenix() {
   "${IRONFOX_RM}" -v "${IRONFOX_FENIX}/app/src/main/res/drawable/ic_launcher_monochrome.xml" || return 1
   # Replace the upstream status-bar notification glyph with the alpha-trimmed Kitsune asset.
   "${IRONFOX_RM}" -v "${IRONFOX_FENIX}/app/src/main/res/drawable/ic_status_logo.xml" || return 1
+
+  # Remove per-channel Firefox launcher layers and legacy density fallbacks.
+  # The Kitsune adaptive foreground and fallback PNGs are supplied by the Fenix overlay.
+  for channel in debug nightly beta; do
+    "${IRONFOX_RM}" -v "${IRONFOX_FENIX}/app/src/${channel}/res/drawable/ic_launcher_foreground.xml" || return 1
+    "${IRONFOX_RM}" -v "${IRONFOX_FENIX}"/app/src/"${channel}"/res/mipmap-*/ic_launcher.webp || return 1
+    "${IRONFOX_RM}" -v "${IRONFOX_FENIX}"/app/src/"${channel}"/res/mipmap-*/ic_launcher_round.webp || return 1
+  done
+
+  # Keep the adaptive-icon background identical across every Fenix channel/build type.
+  for channel in main debug nightly beta; do
+    "${IRONFOX_SED}" -i -E 's|(<color name="ic_launcher_background">)[^<]*(</color>)|\\1#010101\\2|' "${IRONFOX_FENIX}/app/src/${channel}/res/values/colors.xml" || return 1
+  done
   "${IRONFOX_RM}" -v "${IRONFOX_FENIX}/app/src/main/res/drawable/ic_onboarding_sync.xml" || return 1
   "${IRONFOX_RM}" -v "${IRONFOX_FENIX}/app/src/main/res/drawable/microsurvey_success.xml" || return 1
   "${IRONFOX_RM}" -v "${IRONFOX_FENIX}/app/src/main/res/drawable/nova_onboarding_marketing.xml" || return 1
@@ -755,6 +768,7 @@ function prepare_fenix() {
   # Replace proprietary artwork
   "${IRONFOX_RM}" -v "${IRONFOX_FENIX}/app/src/release/res/drawable/ic_launcher_foreground.xml" || return 1
   "${IRONFOX_RM}" -v "${IRONFOX_FENIX}"/app/src/release/res/mipmap-*/ic_launcher.webp || return 1
+  "${IRONFOX_RM}" -v "${IRONFOX_FENIX}"/app/src/release/res/mipmap-*/ic_launcher_round.webp || return 1
   "${IRONFOX_RM}" -v "${IRONFOX_FENIX}/app/src/release/res/values/colors.xml" || return 1
   "${IRONFOX_SED}" -i -e '/android:roundIcon/d' "${IRONFOX_FENIX}/app/src/main/AndroidManifest.xml" || return 1
   "${IRONFOX_SED}" -i -e '/SplashScreen/,+5d' "${IRONFOX_FENIX}/app/src/main/res/values-v27/styles.xml" || return 1
