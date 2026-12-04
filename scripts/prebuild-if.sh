@@ -607,7 +607,7 @@ function prepare_fenix() {
 
   # Keep the adaptive-icon background identical across every Fenix channel/build type.
   for channel in main debug nightly beta; do
-    "${IRONFOX_SED}" -i -E 's|(<color name="ic_launcher_background">)[^<]*(</color>)|\\1#010101\\2|' "${IRONFOX_FENIX}/app/src/${channel}/res/values/colors.xml" || return 1
+    "${IRONFOX_SED}" -i -e 's|<color name="ic_launcher_background">[^<]*</color>|<color name="ic_launcher_background">#010101</color>|g' "${IRONFOX_FENIX}/app/src/${channel}/res/values/colors.xml" || return 1
   done
   "${IRONFOX_RM}" -v "${IRONFOX_FENIX}/app/src/main/res/drawable/ic_onboarding_sync.xml" || return 1
   "${IRONFOX_RM}" -v "${IRONFOX_FENIX}/app/src/main/res/drawable/microsurvey_success.xml" || return 1
