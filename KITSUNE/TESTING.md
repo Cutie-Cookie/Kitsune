@@ -84,3 +84,11 @@ This was static resource-reference coverage; pinned-shortcut creation and icon d
 
 
 - Final source-set review found debug has its own adaptive-icon XML files and those upstream files did not declare a monochrome layer. Added debug overlay XML for both launcher and round launcher resources so the Android 13 themed-icon layer is included for debug too.
+
+
+### 2026-12-05 — Adaptive icon API qualifier review
+
+- Compared adaptive-icon resource locations with Android's official guidance: adaptive icon XML belongs in `mipmap-anydpi-v26`, because adaptive icons were introduced in API 26. Pre-26 resource selection should fall back to the density-specific launcher PNGs.
+- Corrected the three Kitsune overlay XML paths on dev: debug `ic_launcher.xml`, debug `ic_launcher_round.xml`, and main `ic_launcher_private_round.xml` now live under `mipmap-anydpi-v26`, not unqualified `mipmap-anydpi`.
+- The file contents were preserved byte-for-byte by reusing their existing Git blob. This is a path/qualifier correction, not a rendering change.
+- Static tree readback and XML-path validation are required after the commit. No prebuild, resource merge, APK build, emulator, or physical-device test was run.

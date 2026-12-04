@@ -181,3 +181,31 @@ Source commit 45148f1ae42a7232361d73f147f1411b9c8d20a5 — fix: add themed launc
 - Source-set review found debug has independent adaptive launcher XML resources that did not declare the monochrome layer, even though main does.
 - Added debug overlays for mipmap-anydpi/ic_launcher.xml and ic_launcher_round.xml referencing the shared foreground, exact background resource, and monochrome resource.
 - This aligns the debug resource path with Android 13 themed-icon handling; no device/build verification was performed.
+
+
+## 2026-12-05 — Adaptive icon API qualifier correction
+
+### Starting state
+
+- Source branch: `dev`, head before correction: `45148f1ae42a7232361d73f147f1411b9c8d20a5`.
+- Planning branch before documentation update: `kitsune/plan`, head `fd9f075b47030e9c3799a9f5f0cd77c83a87eb25`.
+- Reviewed the icon integration commits and current resource tree after the earlier launcher/notification work.
+
+### Finding and change
+
+- Found three adaptive-icon XML resources placed under unqualified `mipmap-anydpi`: debug `ic_launcher.xml`, debug `ic_launcher_round.xml`, and main `ic_launcher_private_round.xml`.
+- Android adaptive-icon XML is API 26+ functionality. Unqualified `mipmap-anydpi` is not the correct compatibility qualifier for these XML files because pre-26 resource selection should use the density-specific PNG fallbacks.
+- Moved the three resources to `mipmap-anydpi-v26` without changing their XML contents. Density-qualified legacy PNG fallbacks remain in place.
+
+### Commit
+
+- `5ba44d13db27b6023a7d9bd14951ae1fe3643041` — `fix: scope adaptive icon XML to Android 8 and newer`.
+- Changed paths: removed the three old `mipmap-anydpi` XML paths and added the corresponding `mipmap-anydpi-v26` paths.
+
+### Validation and limits
+
+- The source icon assets were inspected from the uploaded commit: `app.png` and `notification.png` are both 1254×1254 PNGs; the launcher source is opaque RGB and the notification source is RGBA.
+- Verified density dimensions for the launcher foreground: 108, 162, 216, 324, and 432 px for mdpi through xxxhdpi. Verified the mdpi monochrome layer is 108×108, the mdpi status glyph is 24×24, and launcher fallback sizes are 48, 72, and 192 px at mdpi, hdpi, and xxxhdpi respectively.
+- Inspected the pinned Fenix notification implementation and confirmed the regular notification small icon resource is `R.drawable.ic_status_logo`; the prebuild removes the upstream XML resource and the overlay supplies the same resource name as density PNGs.
+- Compared adaptive icon qualifier behavior with Android's official adaptive icon documentation. The XML resources are now under the API-26 qualifier.
+- No APK/AAB build, prebuild, Gradle resource merge, emulator test, or itel A666L device test was performed. Runtime launcher masking, Android 13 themed icon rendering, and status-bar sizing remain unverified.

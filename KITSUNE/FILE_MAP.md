@@ -69,11 +69,18 @@ Root upload inputs app.png and notification.png are removed after resource integ
 
 ### Private-tab shortcut coverage
 
-- Added patches/fenix-overlay/app/src/main/res/mipmap-anydpi/ic_launcher_private_round.xml, referencing the shared Kitsune foreground, monochrome layer, and #010101 background.
+- Added patches/fenix-overlay/app/src/main/res/mipmap-anydpi-v26/ic_launcher_private_round.xml, referencing the shared Kitsune foreground, monochrome layer, and #010101 background.
 - Added ic_launcher_private_round.png legacy fallback resources under main/res/mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}.
 - Updated release ic_launcher_private.xml and ic_launcher_private_round.xml adaptive resources to reuse the Kitsune icon layers.
 - Extended scripts/prebuild-if.sh to remove the inherited main private foreground/background vector drawables before applying the overlay.
 - Removed the unused release private foreground vector and private background color overlay; the private shortcut now shares the exact standard launcher layers.
 
 
-- Added debug adaptive launcher resources at patches/fenix-overlay/app/src/debug/res/mipmap-anydpi/ic_launcher.xml and ic_launcher_round.xml, both declaring the monochrome layer as well as the shared Kitsune foreground/background.
+- Added debug adaptive launcher resources at patches/fenix-overlay/app/src/debug/res/mipmap-anydpi-v26/ic_launcher.xml and ic_launcher_round.xml, both declaring the monochrome layer as well as the shared Kitsune foreground/background.
+
+
+### Adaptive icon API qualifier correction
+
+- Moved the debug adaptive icon XML files from `mipmap-anydpi` to `mipmap-anydpi-v26` so Android 8.0/API 26 and newer select adaptive-icon XML while pre-26 devices continue to use density-qualified PNG fallbacks.
+- Moved the main private-tab shortcut adaptive icon XML to `mipmap-anydpi-v26` for the same compatibility reason.
+- The XML contents and resource references are unchanged; only resource qualifiers/paths changed.
