@@ -864,10 +864,10 @@ patches:
 
   # User Interface
   - file: "fenix-ironfox-branding.patch"
-    name: "Fenix - IronFox branding"
-    description: "Modifies branding elements to IronFox."
-    reason: "Creates distinct brand identity for the fork."
-    effect: "Users can identify the fork as IronFox instead of Firefox."
+    name: "Fenix - Kitsune branding"
+    description: "Modifies branding elements and configures Kitsune Android package identity."
+    reason: "Gives Kitsune a distinct product identity and its own Android package namespace."
+    effect: "Kitsune release and nightly builds use distinct package IDs and do not claim Firefox or IronFox update identity."
     category: "User Interface"
 
   - file: "gecko-ironfox-branding.patch"
