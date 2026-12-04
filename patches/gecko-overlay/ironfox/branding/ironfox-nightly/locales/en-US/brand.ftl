@@ -1,6 +1,6 @@
--brand-full-name = IronFox Nightly
--brand-product-name = IronFox
--brand-short-name = IronFox Nightly
--brand-shortcut-name = IronFox Nightly
--brand-shorter-name = IronFox Nightly
--vendor-short-name = IronFox OSS
+-brand-full-name = Kitsune Nightly
+-brand-product-name = Kitsune
+-brand-short-name = Kitsune Nightly
+-brand-shortcut-name = Kitsune Nightly
+-brand-shorter-name = Kitsune Nightly
+-vendor-short-name = Kitsune

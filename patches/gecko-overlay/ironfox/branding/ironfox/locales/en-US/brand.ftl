@@ -1,6 +1,6 @@
--brand-full-name = IronFox
--brand-product-name = IronFox
--brand-short-name = IronFox
--brand-shortcut-name = IronFox
--brand-shorter-name = IronFox
--vendor-short-name = IronFox OSS
+-brand-full-name = Kitsune
+-brand-product-name = Kitsune
+-brand-short-name = Kitsune
+-brand-shortcut-name = Kitsune
+-brand-shorter-name = Kitsune
+-vendor-short-name = Kitsune

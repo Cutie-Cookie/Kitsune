@@ -1,0 +1,48 @@
+# App identity and branding
+
+## Public identity
+
+- Product name: **Kitsune**.
+- Stable channel display name: **Kitsune**.
+- Nightly channel display name: **Kitsune Nightly**.
+- Release application ID: `dev.kitsune.browser`.
+- Nightly application ID: `dev.kitsune.browser.nightly`.
+- Debug application ID: `dev.kitsune.browser.debug`.
+- Beta application ID: `dev.kitsune.browser.beta`.
+- Fenix release/beta shared-user ID value: `dev.kitsune.browser.sharedID`.
+- Vendor name: `Kitsune`.
+- App/remoting names: `kitsune` and `kitsune-nightly`.
+
+Package IDs are the initial project choice, not proof of domain ownership or guaranteed global uniqueness. Confirm this before release. After release, do not change them without an explicit migration plan.
+
+## Install behavior
+
+Kitsune's new package IDs intentionally differ from IronFox's IDs. A Kitsune APK therefore installs as a separate application; it cannot update or replace an existing IronFox installation. Data and settings will not automatically migrate.
+
+## Visual identity
+
+- Mascot: white kitsune/fox face, sleepy or mischievous expression, pink/red facial markings, spirit-flame and sparkle motifs.
+- Main background: midnight navy.
+- Primary foreground: white.
+- Accent: spirit pink.
+- Secondary accent: lavender.
+- General style: clean, atmospheric, soft contrast, readable controls; avoid noisy or childish visual clutter.
+
+Keep launcher, round launcher, monochrome/adaptive icon, notification, onboarding, about, and store artwork consistent. Replace inherited IronFox artwork only with the approved Kitsune artwork supplied for the repository; do not invent paths or silently substitute unrelated artwork.
+
+## Implementation notes
+
+- `patches/gecko-overlay/ironfox/ironfox.configure` sets the Kitsune `IRONFOX_APP_ID` constant for release and nightly.
+- `patches/fenix-ironfox-branding.patch` modifies the actual Fenix Gradle `applicationId` and channel suffixes in the downloaded Firefox source.
+- `configs/mozconfigs/branding/*.mozconfig` sets the visible names and disables the inherited updater.
+- `patches/gecko-overlay/ironfox/branding/ironfox*/` provides English Gecko brand strings and remoting/display names.
+- `scripts/env_common.sh` provides the Kitsune release/nightly display name used by prebuild substitutions.
+- `templates/updates.json` and `templates/updates-nightly.json` use the Kitsune package IDs.
+
+## Names intentionally retained internally
+
+The repository still uses inherited names such as `IRONFOX_*` build variables, `IFConstants`, `org.ironfoxoss.core`, `browser.ironfox.*` preferences, `ironfox/` overlay directories, and `fenix-ironfox-*` / `gecko-ironfox-*` patch filenames. These are implementation interfaces and source-layout names, not the Android app ID or visible product name. Rename them only through a separate, complete compatibility-aware refactor.
+
+## Browser compatibility identity
+
+The Gecko user-agent brand remains Firefox deliberately for web compatibility. Do not change it merely to advertise Kitsune; a custom user-agent policy requires a separate compatibility and fingerprinting review.

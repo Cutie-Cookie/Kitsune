@@ -1,9 +1,9 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: celenity <celenity@celenity.dev>
 Date: Sun, 05 Jul 2026 20:19:20 +0000
-Subject: [PATCH] Fenix - IronFox branding
+Subject: [PATCH] Fenix - Kitsune branding
 
-Modifies branding elements to IronFox.
+Modifies Fenix branding and gives Kitsune its own release and nightly package identities.
 
 Signed-off-by: celenity <celenity@celenity.dev>
 ---
@@ -84,4 +84,27 @@ index a76873adfa9c..6fb5d2dd92c2 100644
              AboutPageItem(
                  AboutItem.ExternalLink(LICENSING_INFO, ABOUT_LICENSE_URL),
                  getString(R.string.about_licensing_information),
+diff --git a/mobile/android/fenix/app/build.gradle b/mobile/android/fenix/app/build.gradle
+--- a/mobile/android/fenix/app/build.gradle
++++ b/mobile/android/fenix/app/build.gradle
+@@ -50,1 +50,1 @@
+-        applicationId "org.mozilla"
++        applicationId "dev.kitsune.browser"
+@@ -113,1 +113,1 @@
+-            applicationIdSuffix ".fenix.debug"
++            applicationIdSuffix ".debug"
+@@ -118,1 +118,1 @@
+-            applicationIdSuffix ".fenix"
++            applicationIdSuffix ".nightly"
+@@ -128,1 +128,1 @@
+-            applicationIdSuffix ".firefox_beta"
++            applicationIdSuffix ".beta"
+@@ -139,1 +139,1 @@
+-                    "sharedUserId": "org.mozilla.firefox.sharedID",
++                    "sharedUserId": "dev.kitsune.browser.sharedID",
+@@ -145,1 +144,0 @@
+-            applicationIdSuffix ".firefox"
+@@ -156,1 +155,1 @@
+-                    "sharedUserId": "org.mozilla.firefox.sharedID",
++                    "sharedUserId": "dev.kitsune.browser.sharedID",
 -- 
