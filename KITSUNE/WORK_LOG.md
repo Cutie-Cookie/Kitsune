@@ -75,3 +75,22 @@ Follow-up corrections:
 ## Ongoing log format
 
 For every future session, add a dated section with: branch/head before work, objective, files inspected, exact files changed, commit SHA(s), decisions, tests/commands actually executed, outcomes, risks, and links or source references where useful. Never include secrets or private personal details.
+## 2026-12-05 — Planning notebook publication and consistency checks
+
+Planning commit `ce98d2cfd4c28dafae19975c7906a703dec5b608` — `docs: add Kitsune project notebook`.
+
+- Added 11 project documents under `KITSUNE/` covering project plan, identity, architecture, decisions, file map, service audit, standing rules, testing, roadmap, and work history.
+- The planning commit merges the current `dev` head `0df9b15d24171c67e0f35c63e83b6d958b7a54a1` into `kitsune/plan`, preserving the branch's creation history and bringing the current source snapshot into the planning branch.
+
+### Static consistency checks performed
+
+- Compared all seven new Fenix `app/build.gradle` patch hunks against the exact pinned upstream source file at Gecko commit `33d569888c777e03a147c8318550602589eca55d`; all old-side lines matched and the resulting package-ID lines were consistent.
+- Confirmed the resulting release ID is `dev.kitsune.browser`, nightly suffix is `.nightly`, and the old `.firefox` release suffix is absent from the patched result.
+- Substituted representative values for template placeholders and parsed both update templates as JSON; both parsed and their top-level IDs matched the Kitsune release/nightly IDs.
+- Confirmed the Fenix branding patch is registered in `scripts/patches.yaml` with the Kitsune description.
+
+These are static source-content checks. They do not prove the full patch stack applies, the Gecko configuration compiles, the Android app builds, or runtime behavior is correct.
+
+### Build status
+
+No APK/AAB build, full source acquisition, prebuild, Gradle compilation, device installation, or runtime test was performed.

@@ -50,3 +50,10 @@ Before publishing, verify:
 ## Build policy
 
 Never run a full APK build unless explicitly requested. If a build is requested, record the exact command, variant, source commit, environment, result, and relevant output in `WORK_LOG.md`.
+## Checks already performed
+
+- **Fenix package patch content:** seven new hunks were checked against the exact pinned upstream `mobile/android/fenix/app/build.gradle` from Gecko commit `33d569888c777e03a147c8318550602589eca55d`. All seven old-side snippets matched; the transformed content produced the expected release/nightly IDs and removed the old release `.firefox` suffix.
+- **Update templates:** both templates were parsed after substituting representative values for build placeholders. The release key was `dev.kitsune.browser`; the nightly key was `dev.kitsune.browser.nightly`.
+- **Patch registration:** the Fenix branding patch is present in `scripts/patches.yaml` under its Kitsune name.
+
+These checks are static only. They do not replace applying the full patch stack to a fresh source tree or building/running the browser.
