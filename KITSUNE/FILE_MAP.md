@@ -74,3 +74,6 @@ Root upload inputs app.png and notification.png are removed after resource integ
 - Updated release ic_launcher_private.xml and ic_launcher_private_round.xml adaptive resources to reuse the Kitsune icon layers.
 - Extended scripts/prebuild-if.sh to remove the inherited main private foreground/background vector drawables before applying the overlay.
 - Removed the unused release private foreground vector and private background color overlay; the private shortcut now shares the exact standard launcher layers.
+
+
+- Added debug adaptive launcher resources at patches/fenix-overlay/app/src/debug/res/mipmap-anydpi/ic_launcher.xml and ic_launcher_round.xml, both declaring the monochrome layer as well as the shared Kitsune foreground/background.

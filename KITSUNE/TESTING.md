@@ -81,3 +81,6 @@ These are repository/resource-level checks only. No prebuild, Gradle resource me
 - Updated prebuild cleanup for the two pinned upstream private foreground/background vectors and removed the superseded private art from the release overlay.
 
 This was static resource-reference coverage; pinned-shortcut creation and icon display have not been tested on Android.
+
+
+- Final source-set review found debug has its own adaptive-icon XML files and those upstream files did not declare a monochrome layer. Added debug overlay XML for both launcher and round launcher resources so the Android 13 themed-icon layer is included for debug too.

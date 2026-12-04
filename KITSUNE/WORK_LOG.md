@@ -172,3 +172,12 @@ Source commit 78c8a9f9f75b0b7ced19161e4992fd1f5d80413a — fix: use Kitsune artw
 - Extended scripts/prebuild-if.sh to remove the pinned upstream main private foreground and background vectors before applying the overlay.
 - Removed the old release private foreground vector and unused private background color overlay.
 - This closes the separately referenced private-tab shortcut icon path at source/resource level. Runtime shortcut pinning and rendering remain untested.
+
+
+### Follow-up: debug themed-icon resource consistency
+
+Source commit 45148f1ae42a7232361d73f147f1411b9c8d20a5 — fix: add themed launcher layer to debug icons.
+
+- Source-set review found debug has independent adaptive launcher XML resources that did not declare the monochrome layer, even though main does.
+- Added debug overlays for mipmap-anydpi/ic_launcher.xml and ic_launcher_round.xml referencing the shared foreground, exact background resource, and monochrome resource.
+- This aligns the debug resource path with Android 13 themed-icon handling; no device/build verification was performed.
