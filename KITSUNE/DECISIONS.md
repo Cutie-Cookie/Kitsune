@@ -94,3 +94,12 @@ Decision: Replace Fenix's ic_status_logo vector resource with a trimmed white al
 Reason: The regular Fenix notification code references R.drawable.ic_status_logo; the old ic_ironfox_status_logo.xml was not that resource. Using the actual resource name updates regular Fenix small notifications without changing notification-builder code.
 
 Impact: Use square 24 dp source canvases with density-qualified PNG variants. Preserve the source glyph's alpha silhouette, normalize its RGB to white, and center the content on the square canvas so transparent padding—not an oversized source image—controls the glyph bounds. Private-browsing notifications use a separate Android Components icon and are intentionally unchanged.
+
+
+## D-014 — Rebrand the private-tab launcher shortcut too
+
+Decision: Replace the separate Fenix private-tab shortcut artwork with the same Kitsune foreground, monochrome mask, and #010101 background used by the default app icon. Supply a legacy-density private-round fallback.
+
+Reason: Fenix creates a pinned private shortcut from R.mipmap.ic_launcher_private_round. Leaving its separate upstream private foreground/background untouched would leave a non-Kitsune icon visible after integrating the main launcher art.
+
+Impact: The private shortcut adaptive icon is overlaid under main, the release private adaptive resources use the Kitsune layers, and the upstream private vector resources are removed before overlay application.

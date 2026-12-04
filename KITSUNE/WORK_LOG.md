@@ -159,3 +159,16 @@ No APK/AAB build, full source acquisition, prebuild, Gradle compilation, device 
 - Alternative icon-picker choices still use upstream artwork; splash/onboarding, about-screen, and store artwork still need a separate branding pass.
 - Static source inspection does not prove overlay application, resource merging, or runtime behavior. Perform those checks only when source acquisition/prebuild/device validation is authorized.
 - No private or personal information was added to project documentation.
+
+
+### Follow-up: private-tab shortcut identity
+
+Source commit 78c8a9f9f75b0b7ced19161e4992fd1f5d80413a — fix: use Kitsune artwork for private shortcuts too.
+
+- Inspection of the pinned PrivateShortcutCreateManager showed that Fenix creates private-tab shortcuts with R.mipmap.ic_launcher_private_round, a separate resource from the default launcher icon.
+- Added a main-source-set ic_launcher_private_round adaptive-icon overlay using the shared Kitsune foreground, monochrome layer, and #010101 background.
+- Added five mipmap-density private-round PNG fallbacks for older Android resource selection.
+- Updated both release private adaptive-icon XML resources to use the same Kitsune layers.
+- Extended scripts/prebuild-if.sh to remove the pinned upstream main private foreground and background vectors before applying the overlay.
+- Removed the old release private foreground vector and unused private background color overlay.
+- This closes the separately referenced private-tab shortcut icon path at source/resource level. Runtime shortcut pinning and rendering remain untested.

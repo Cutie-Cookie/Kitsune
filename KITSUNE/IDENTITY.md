@@ -47,7 +47,7 @@ The supplied root files app.png and notification.png are source inputs only. The
 - The launcher artwork is split into a transparent foreground and a separate exact #010101 adaptive-icon background. The extracted art is centered in a 64 dp square inside Android's 108 dp adaptive-icon canvas, staying inside the 66 dp safe zone without cropping.
 - Density-specific foreground resources are under patches/fenix-overlay/app/src/main/res/drawable-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher_foreground.png.
 - Matching all-white alpha-mask resources provide the Android 13 themed-icon layer through ic_launcher_monochrome.png in the same density folders.
-- Default and round legacy launcher fallbacks are supplied for debug, release, nightly, and beta under their channel-specific mipmap density folders.
+- Default and round legacy launcher fallbacks are supplied for debug, release, nightly, and beta under their channel-specific mipmap density folders. The private-tab shortcut also uses the Kitsune foreground/background and has matching legacy density fallbacks.
 - The release adaptive-icon background and private-background color resources both use #010101; prebuild normalizes the corresponding main, debug, nightly, and beta source-set colors.
 - Standard Fenix notifications use R.drawable.ic_status_logo. The transparent white glyph is trimmed to its nontransparent bounds, normalized to white RGB while retaining alpha, and placed on a square density-sized canvas. Its resources replace the upstream vector at the same resource name.
 - The app-icon picker default preview points to R.drawable.ic_launcher_foreground so its preview uses the same Kitsune artwork.

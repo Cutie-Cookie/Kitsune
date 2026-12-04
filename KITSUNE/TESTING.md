@@ -71,3 +71,13 @@ These checks are static only. They do not replace applying the full patch stack 
 - Corrected the notification PNGs to square density-sized canvases after the initial rectangular crop so Android receives a conventional square small-icon drawable.
 
 These are repository/resource-level checks only. No prebuild, Gradle resource merge, Android build, emulator test, visual inspection on an installed app, or itel A666L device test was run. OEM launcher masks and Android 13 themed-icon rendering remain unverified.
+
+
+### Additional private-shortcut coverage
+
+- Inspected pinned Fenix PrivateShortcutCreateManager and confirmed it creates the private shortcut using R.mipmap.ic_launcher_private_round.
+- Replaced the upstream main private-round adaptive resource with an overlay referencing the shared Kitsune foreground, monochrome resource, and launcher background color.
+- Added five density-specific private-round fallback PNGs and updated the stable release private adaptive-icon XML resources to the same Kitsune layers.
+- Updated prebuild cleanup for the two pinned upstream private foreground/background vectors and removed the superseded private art from the release overlay.
+
+This was static resource-reference coverage; pinned-shortcut creation and icon display have not been tested on Android.

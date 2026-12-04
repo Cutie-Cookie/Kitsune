@@ -65,3 +65,12 @@ Root upload inputs app.png and notification.png are removed after resource integ
 - Alternative icon-picker options still include inherited upstream icon designs and need a separate choice/rebrand pass.
 - Splash-screen and onboarding illustrations, about-screen artwork, and store artwork are not all replaced by this integration.
 - Verify mask compatibility and rendered sizes on actual launchers/devices before release.
+
+
+### Private-tab shortcut coverage
+
+- Added patches/fenix-overlay/app/src/main/res/mipmap-anydpi/ic_launcher_private_round.xml, referencing the shared Kitsune foreground, monochrome layer, and #010101 background.
+- Added ic_launcher_private_round.png legacy fallback resources under main/res/mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}.
+- Updated release ic_launcher_private.xml and ic_launcher_private_round.xml adaptive resources to reuse the Kitsune icon layers.
+- Extended scripts/prebuild-if.sh to remove the inherited main private foreground/background vector drawables before applying the overlay.
+- Removed the unused release private foreground vector and private background color overlay; the private shortcut now shares the exact standard launcher layers.
