@@ -71,3 +71,10 @@
 **Reason:** These may provide real functionality (for example, captive-portal checks or uBlock Origin assets). Blindly replacing or deleting them could silently break behavior or introduce untrusted endpoints.
 
 **Required before public release:** identify every service, its purpose, ownership, data sent, fallback behavior, and whether Kitsune can continue using it or needs a first-party alternative.
+## D-011 — Update the computed display name in env_common
+
+**Decision:** Change the two channel-specific `IRONFOX_NAME` values in `scripts/env_common.sh` to `Kitsune` and `Kitsune Nightly`.
+
+**Reason:** The variable is declared `readonly` after `env_override.sh` is sourced and is consumed by prebuild substitutions. The existing override hook therefore cannot replace these computed values. Updating the two source assignments is the narrowest way to make those generated UI substitutions display Kitsune.
+
+**Maintenance note:** The file's upstream comment discourages direct edits. This change is a documented exception because no functioning override is available for this specific computed value. Revisit it if upstream introduces a supported brand-name override hook.

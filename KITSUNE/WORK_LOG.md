@@ -94,3 +94,7 @@ These are static source-content checks. They do not prove the full patch stack a
 ### Build status
 
 No APK/AAB build, full source acquisition, prebuild, Gradle compilation, device installation, or runtime test was performed.
+### Additional implementation note
+
+- `scripts/env_common.sh` contains an upstream warning against direct edits. The `IRONFOX_NAME` display variable is computed as a read-only value after `env_override.sh` is sourced, so the override file cannot change it. The two release/nightly values were changed directly as a narrow documented exception because `scripts/prebuild-if.sh` consumes them for user-visible name substitutions.
+- Planning notebook content and validation additions were published in plan commits `ce98d2cfd4c28dafae19975c7906a703dec5b608` and `20080450691c837f7fa6e88370055cb697e7e296`.
