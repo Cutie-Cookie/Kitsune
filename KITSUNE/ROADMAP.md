@@ -38,3 +38,9 @@ Priorities are ordered by dependencies, not by visual appeal.
 - [ ] Test upgrade from one Kitsune release to the next after the signing and package identity are finalized.
 - [ ] Publish checksums, source revision, reproducible build information, and required notices with releases.
 - [ ] Document release cadence and security update policy.
+
+### Signing setup status — 2026-12-05
+
+- A Kitsune PKCS12 release keystore has been generated outside Git and locally verified. It is not yet backed up by the owner or installed in any CI environment.
+- The four GitHub Actions secret names are documented in `DECISIONS.md` and `TESTING.md`, but the repository has no GitHub Actions workflow and no secrets have been created.
+- Next: owner securely downloads and backs up the keystore; configure the corresponding repository secrets; adapt the inherited CI signing paths/alias; create and validate a first-party build/signing workflow. Do not distribute signed builds until signing continuity and certificate fingerprint are confirmed.
