@@ -775,3 +775,30 @@ Inspected on `dev` without modifying source files:
 - At the time of this note, runs #25 (`47529137320`, commit `74c01c1f9e9a40567295485bf660f735661dc9eb`) and #26 (`47529156191`, commit `bdf4c70d03ac746493106077493f0ee2c9529019`) were still reported in progress/pending by the API. The next run triggered by the concurrency-policy commit should supersede them; verify actual cancellation and the latest run state before claiming it.
 
 - Follow-up observation: the concurrency-policy push successfully cancelled stale runs #25 (`47529137320`) and #26 (`47529156191`). Latest run #27 (`47529265324`, source `546e5c8eda7db0cc3e0a1450d1935aa20d0197d5`) is queued. This confirms superseded-run protection is active; build execution remains pending.
+
+
+## 2026-12-05 — ARM64 workflow run #27 failure investigation
+
+### Baseline and paths inspected
+- Source branch: `dev`; head verified as `546e5c8eda7db0cc3e0a1450d1935aa20d0197d5`.
+- Planning branch before documentation update: `50c68f4953bfbf8d94d24d188437ae2440694f5b`.
+- Read `KITSUNE/README.md`, `KITSUNE/RULES.md`, `KITSUNE/WORK_LOG.md`, `KITSUNE/TESTING.md`, and the current `.github/workflows/kitsune-arm64-build.yml`.
+- Inspected GitHub Actions run #27 `47529265324`, job `145702651809`, raw run/job records, job steps, artifact listing, and attempted log retrieval. Compared its job-step signature with run #24 `47517852993`.
+
+### Findings
+- Run #27 concluded `failure` at `2026-12-05T16:13:35Z`, roughly two hours after its start.
+- Setup, checkout, disk reclamation, Gradle cache restore, and Fedora builder-image creation completed successfully.
+- The single combined source/prebuild/compile/sign step has `status=in_progress` and no completion timestamp even though the job itself is completed with failure. Both diagnostic and APK upload steps remain pending.
+- Run #27 has zero artifacts. Job-log retrieval returns HTTP 404 `BlobNotFound`.
+- Run #24 has the same pattern: combined build step remains `in_progress`, later upload steps remain pending, and logs are unavailable.
+- No newer `dev` commit or later workflow run superseded run #27. Current `dev` head remains `546e5c8eda7db0cc3e0a1450d1935aa20d0197d5`.
+- This points to an abrupt interruption/loss of the job runner while the combined step was active, but the available records do not establish why. OOM, runner infrastructure loss, and other interruption causes remain unconfirmed. No specific compiler failure can be inferred.
+- No APK, package ID, ABI, signing fingerprint, or checksum was available to verify.
+
+### Actions taken
+- No source/workflow code was changed and no unchanged two-hour build was blindly rerun.
+- Updated `KITSUNE/README.md` current source head, `KITSUNE/TESTING.md` with the run evidence and next diagnostic plan, and this work log.
+- No Gecko, release flags, Safe Browsing behavior, signing identity, or ABI configuration was changed.
+
+### Next step
+- Refactor the workflow so source acquisition, prebuild, and compile/sign appear as separate Actions steps, and add periodic host/container memory, swap, disk, and Docker resource telemetry. Keep the pinned source and exact `./scripts/build.sh arm64` invocation. Then run one instrumented attempt and inspect the resulting stage/resource evidence before changing compiler or runner settings.
