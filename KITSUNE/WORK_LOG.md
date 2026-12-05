@@ -543,3 +543,21 @@ Inspected on `dev` without modifying source files:
 ### Validation and status
 - Static workflow edit applied with an expected-file-SHA check. A new push-triggered run is expected from this commit; inspect it before claiming the path issue is fixed.
 - No APK was produced by run `47499144995`. No source acquisition or compilation was reached.
+
+
+## 2026-12-05 — Correct container workspace path mapping
+
+### Failed run and confirmed evidence
+- Run `47499772804`, job `145610936416`, source commit `3198fb5f3923c2b32d42cc115895ad97b734af8a`, completed with failure before source acquisition.
+- The runner mounted the checkout at `/app`, while the inherited environment bootstrap still attempted to create `/home/runner/work/Kitsune/Kitsune/build`. The job log shows `mkdir` and ADB-link setup failing on that host-absolute path. The explicit `IRONFOX_ROOT=/app` and `IRONFOX_BUILD=/app/build` values did not resolve the path mismatch.
+- Inspected the workflow, `scripts/env.sh`, `scripts/env_common.sh`, `scripts/get_sources.sh`, `scripts/prebuild.sh`, and the planning README/rules. The error is in container path visibility/environment setup, not a Gecko compile or signing failure.
+
+### Workflow correction
+- Source commit `0893e5cb452a4947158c02ac943a20243085ff51` — `ci: mount workspace at its canonical path`.
+- Changed the Docker bind mount and working directory to use the exact `$GITHUB_WORKSPACE` absolute path, and set `IRONFOX_ROOT` and `IRONFOX_BUILD` to that same path. This makes the runner path referenced by inherited scripts visible inside the container instead of mapping the checkout only to `/app`.
+- Kept Safe Browsing API-key handling, temporary PKCS12 signing material, fingerprint verification, ARM64-only target, workspace ownership restoration, and artifact-only upload unchanged.
+
+### Validation and status
+- Workflow file update applied using the previously fetched blob SHA. GitHub Actions should enqueue a new push-triggered run for commit `0893e5cb452a4947158c02ac943a20243085ff51`; runtime confirmation is pending.
+- Run `47499772804` produced no APK and no artifact. Source acquisition, prebuild, compilation, signing, and fingerprint verification were not reached.
+- Risk: the corrected absolute-path mount must still be confirmed by the next run; do not assume it is fixed until environment setup completes and source acquisition begins.
