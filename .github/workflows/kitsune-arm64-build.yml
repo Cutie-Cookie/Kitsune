@@ -53,20 +53,24 @@ jobs:
             exit 1
           fi
 
-      # Gradle's user home is inside build/home, shared with the build container.
-      # This workflow runs only on the trusted dev branch (push or manual dispatch).
-      - name: Restore Gradle dependency cache
+      # These are the actual dependency locations configured by scripts/env_common.sh.
+      # Never cache prepared Gecko source/object trees or signing material.
+      - name: Restore Gradle and Cargo dependency caches
         uses: actions/cache@v4
         with:
-          path: build/home/.gradle
-          key: kitsune-gradle-v1-${{ runner.os }}-arm64-${{ hashFiles('scripts/versions.sh', '**/*.gradle', '**/*.gradle.kts', '**/gradle-wrapper.properties', '**/libs.versions.toml') }}
+          path: |
+            build/.gradle
+            build/gradle/cache
+            build/.cargo/registry
+            build/.cargo/git
+          key: kitsune-deps-v2-${{ runner.os }}-arm64-${{ hashFiles('scripts/versions.sh', '**/*.gradle', '**/*.gradle.kts', '**/gradle-wrapper.properties', '**/libs.versions.toml', 'configs/mozconfigs/**') }}
           restore-keys: |
-            kitsune-gradle-v1-${{ runner.os }}-arm64-
+            kitsune-deps-v2-${{ runner.os }}-arm64-
 
       - name: Build Fedora toolchain image
         run: docker build --pull -f Containerfile -t kitsune-builder:ci .
 
-      - name: Acquire sources, prebuild, compile and sign ARM64 APK
+      - name: Prepare protected signing inputs
         shell: bash
         env:
           KITSUNE_ANDROID_KEYSTORE_BASE64: ${{ secrets.KITSUNE_ANDROID_KEYSTORE_BASE64 }}
@@ -76,14 +80,8 @@ jobs:
           KITSUNE_SAFE_BROWSING_API_KEY: ${{ secrets.KITSUNE_SAFE_BROWSING_API_KEY }}
         run: |
           set -euo pipefail
-          signing_dir="$(mktemp -d /tmp/kitsune-signing.XXXXXX)"
           umask 077
-          restore_workspace_ownership_and_secrets() {
-            sudo chown -R "$(id -u):$(id -g)" "$GITHUB_WORKSPACE"
-            rm -rf "$signing_dir"
-          }
-          trap restore_workspace_ownership_and_secrets EXIT
-
+          signing_dir="$(mktemp -d /tmp/kitsune-signing.XXXXXX)"
           : "${KITSUNE_ANDROID_KEYSTORE_BASE64:?Missing KITSUNE_ANDROID_KEYSTORE_BASE64}"
           : "${KITSUNE_ANDROID_KEYSTORE_PASSWORD:?Missing KITSUNE_ANDROID_KEYSTORE_PASSWORD}"
           : "${KITSUNE_ANDROID_KEY_ALIAS:?Missing KITSUNE_ANDROID_KEY_ALIAS}"
@@ -94,141 +92,137 @@ jobs:
             exit 1
           fi
 
-          # Store signing material outside the checkout; expose it to the container read-only.
           printf "%s" "$KITSUNE_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$signing_dir/kitsune-release.p12"
           printf "%s" "$KITSUNE_ANDROID_KEYSTORE_PASSWORD" > "$signing_dir/keystore-password.txt"
           printf "%s" "$KITSUNE_ANDROID_KEY_PASSWORD" > "$signing_dir/key-password.txt"
           printf "%s" "$KITSUNE_SAFE_BROWSING_API_KEY" > "$signing_dir/safe-browsing-api-key.txt"
           chmod 600 "$signing_dir/"*
 
-          # The inherited environment bootstrap creates build/path before get_sources.sh.
           mkdir -p "$GITHUB_WORKSPACE/build/home"
           touch "$GITHUB_WORKSPACE/build/set-hook"
-
-          # env_common.sh sources this override during the first environment bootstrap.
-          # Create it on the host so nested container-shell quoting cannot corrupt it.
           if [[ -e "$GITHUB_WORKSPACE/env_override.sh" ]]; then
             echo "::error::Unexpected pre-existing env_override.sh; refusing to overwrite it."
             exit 1
           fi
-          printf 'export IRONFOX_SB_GAPI_KEY_FILE=%q\n' "$signing_dir/safe-browsing-api-key.txt" \
-            > "$GITHUB_WORKSPACE/env_override.sh"
+          printf 'export IRONFOX_SB_GAPI_KEY_FILE=%q\n' "$signing_dir/safe-browsing-api-key.txt" > "$GITHUB_WORKSPACE/env_override.sh"
           chmod 600 "$GITHUB_WORKSPACE/env_override.sh"
-          cleanup_build_inputs() {
-            sudo chown -R "$(id -u):$(id -g)" "$GITHUB_WORKSPACE"
-            rm -f "$GITHUB_WORKSPACE/env_override.sh"
-            rm -rf "$signing_dir"
-          }
-          trap cleanup_build_inputs EXIT
+          printf 'KITSUNE_SIGNING_DIR=%s\n' "$signing_dir" >> "$GITHUB_ENV"
 
-          # Keep the hosted runner alive if the Gecko build spikes in memory.
-          # ubuntu-24.04 provides 16 GiB RAM; reserve 2 GiB for the runner/Docker host.
-          docker run --name kitsune-arm64-build --memory=14g --memory-swap=14g \
+      - name: Start resource-limited Fedora build container
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Leave one of the runner's four vCPUs and at least ~4 GiB of RAM
+          # available to the GitHub runner, Docker daemon, and artifact uploader.
+          docker run --detach --name kitsune-arm64-build \
+            --cpus=3 \
+            --memory=12g \
+            --memory-swap=14g \
             --user "$(id -u):$(id -g)" \
             --volume "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" \
-            --volume "$signing_dir:$signing_dir:ro" \
+            --volume "$KITSUNE_SIGNING_DIR:$KITSUNE_SIGNING_DIR:ro" \
             --workdir "$GITHUB_WORKSPACE" \
             --env "IRONFOX_ROOT=$GITHUB_WORKSPACE" \
             --env "IRONFOX_BUILD=$GITHUB_WORKSPACE/build" \
             --env "HOME=$GITHUB_WORKSPACE/build/home" \
-            --env "IRONFOX_ANDROID_KEYSTORE=$signing_dir/kitsune-release.p12" \
-            --env "IRONFOX_ANDROID_KEYSTORE_PASS_FILE=$signing_dir/keystore-password.txt" \
-            --env "IRONFOX_ANDROID_KEYSTORE_KEY_ALIAS=$KITSUNE_ANDROID_KEY_ALIAS" \
-            --env "IRONFOX_ANDROID_KEYSTORE_KEY_PASS_FILE=$signing_dir/key-password.txt" \
-            --env "KITSUNE_SAFE_BROWSING_KEY_FILE=$signing_dir/safe-browsing-api-key.txt" \
-            kitsune-builder:ci \
-            /bin/bash -euo pipefail -c '
-              umask 077
-              # Re-export the Safe Browsing key path in the build shell so every
-              # inherited environment bootstrap sees it, and validate the read-only mount.
-              if [[ ! -s "$KITSUNE_SAFE_BROWSING_KEY_FILE" || ! -r "$KITSUNE_SAFE_BROWSING_KEY_FILE" ]]; then
-                echo "::error::Safe Browsing key file is not readable inside the build container."
-                exit 1
-              fi
-              # This is a one-shot build checkout; skip installing contributor-only Git hooks.
-              mkdir -p build
-              touch build/set-hook
-              # The fork's build validator accepts the Kitsune channel names.
-              export IRONFOX_RELEASE=1
-              export IRONFOX_SIGN_SKIP_ADB=1
+            --env "IRONFOX_ANDROID_KEYSTORE=$KITSUNE_SIGNING_DIR/kitsune-release.p12" \
+            --env "IRONFOX_ANDROID_KEYSTORE_PASS_FILE=$KITSUNE_SIGNING_DIR/keystore-password.txt" \
+            --env "IRONFOX_ANDROID_KEYSTORE_KEY_ALIAS=kitsune-release" \
+            --env "IRONFOX_ANDROID_KEYSTORE_KEY_PASS_FILE=$KITSUNE_SIGNING_DIR/key-password.txt" \
+            --env "KITSUNE_SAFE_BROWSING_KEY_FILE=$KITSUNE_SIGNING_DIR/safe-browsing-api-key.txt" \
+            --env "IRONFOX_RELEASE=1" \
+            --env "IRONFOX_SIGN_SKIP_ADB=1" \
+            kitsune-builder:ci sleep infinity
 
-              run_stage() {
-                local label="$1"
-                shift
-                local started_at="$SECONDS"
-                printf '::group::%s\n' "$label"
-                printf '[%s] START %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$label"
-                if "$@"; then
-                  printf '[%s] PASS %s (%ss)\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$label" "$((SECONDS - started_at))"
-                else
-                  local status="$?"
-                  printf '[%s] FAIL %s (exit %s, after %ss)\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$label" "$status" "$((SECONDS - started_at))"
-                  printf '::endgroup::\n'
-                  return "$status"
-                fi
-                printf '::endgroup::\n'
-              }
+      - name: Acquire pinned Gecko and Android sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec kitsune-arm64-build /bin/bash -euo pipefail -c '
+            if [[ ! -s "$KITSUNE_SAFE_BROWSING_KEY_FILE" || ! -r "$KITSUNE_SAFE_BROWSING_KEY_FILE" ]]; then
+              echo "::error::Safe Browsing key file is not readable inside the build container."
+              exit 1
+            fi
+            mkdir -p build
+            touch build/set-hook
+            ./scripts/get_sources.sh
+          ' 2>&1 | tee -a build/kitsune-build.log
 
-              run_stage "Acquire pinned sources" ./scripts/get_sources.sh
-              run_stage "Prepare patched source tree" ./scripts/prebuild.sh
-              run_stage "Compile and sign arm64-v8a" ./scripts/build.sh arm64
+      - name: Apply Kitsune overlays and prepare source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec kitsune-arm64-build /bin/bash -euo pipefail -c './scripts/prebuild.sh' \
+            2>&1 | tee -a build/kitsune-build.log
 
-              source ./scripts/env.sh
-              test -s "$IRONFOX_OUTPUTS_ARM64"
-              "$IRONFOX_APKSIGNER" verify --verbose --print-certs "$IRONFOX_OUTPUTS_ARM64"
-
-              mapfile -t packaged_abis < <(unzip -Z1 "$IRONFOX_OUTPUTS_ARM64" | awk -F/ '$1 == "lib" && NF >= 3 { print $2 }' | sort -u)
-              if [[ "${#packaged_abis[@]}" -ne 1 || "${packaged_abis[0]}" != "arm64-v8a" ]]; then
-                printf 'ERROR: Expected only arm64-v8a native libraries; found: %s\n' "${packaged_abis[*]:-(none)}" >&2
-                exit 1
-              fi
-              echo "Verified APK native ABI set: arm64-v8a"
-
-              actual_fingerprint="$("$IRONFOX_APKSIGNER" verify --print-certs "$IRONFOX_OUTPUTS_ARM64" | awk -F": " "/Signer #1 certificate SHA-256 digest/ { print tolower(\$2); exit }")"
-              expected_fingerprint="dce49e5a0ab9643e8c71e3fb7bd8c40ecc9084211b55d7ec863e09abb985a538"
-              if [[ "$actual_fingerprint" != "$expected_fingerprint" ]]; then
-                echo "ERROR: APK signing certificate fingerprint does not match the Kitsune release key." >&2
-                exit 1
-              fi
-
-              mkdir -p "$IRONFOX_OUTPUTS_APK"
-              cp "$IRONFOX_OUTPUTS_ARM64" "$IRONFOX_OUTPUTS_APK/Kitsune-$IRONFOX_VERSION-arm64-v8a.apk"
-              sha256sum "$IRONFOX_OUTPUTS_APK/Kitsune-$IRONFOX_VERSION-arm64-v8a.apk"
-            ' > >(tee -a "$GITHUB_WORKSPACE/build/kitsune-build.log") 2>&1 &
-          docker_pid=$!
-
-          # Record host and container resource use once per minute. A container
-          # memory-limit failure should leave the runner alive to upload diagnostics.
-          while kill -0 "$docker_pid" 2>/dev/null; do
+      - name: Compile and sign ARM64 APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec kitsune-arm64-build /bin/bash -euo pipefail -c './scripts/build.sh arm64' \
+            2>&1 | tee -a build/kitsune-build.log &
+          build_pid=$!
+          while kill -0 "$build_pid" 2>/dev/null; do
             {
               printf '[%s] Host resources\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
               free -h
               df -h "$GITHUB_WORKSPACE"
               docker stats --no-stream kitsune-arm64-build || true
-            } >> "$GITHUB_WORKSPACE/build/kitsune-resource.log" 2>&1
-            sleep 60
+            } >> build/kitsune-resource.log 2>&1
+            sleep 30
           done
+          wait "$build_pid"
 
-          if wait "$docker_pid"; then
-            build_status=0
-          else
-            build_status="$?"
-          fi
-          docker inspect kitsune-arm64-build --format 'ContainerExitCode={{.State.ExitCode}} OOMKilled={{.State.OOMKilled}} Error={{.State.Error}}' \
-            >> "$GITHUB_WORKSPACE/build/kitsune-resource.log" 2>&1 || true
-          docker rm kitsune-arm64-build >/dev/null 2>&1 || true
-          exit "$build_status"
+      - name: Verify APK identity, ABI, and release signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec kitsune-arm64-build /bin/bash -euo pipefail -c '
+            source ./scripts/env.sh
+            test -s "$IRONFOX_OUTPUTS_ARM64"
+            "$IRONFOX_APKSIGNER" verify --verbose --print-certs "$IRONFOX_OUTPUTS_ARM64"
+
+            mapfile -t packaged_abis < <(unzip -Z1 "$IRONFOX_OUTPUTS_ARM64" | awk -F/ '\''$1 == "lib" && NF >= 3 { print $2 }'\'' | sort -u)
+            if [[ "${#packaged_abis[@]}" -ne 1 || "${packaged_abis[0]}" != "arm64-v8a" ]]; then
+              printf "ERROR: Expected only arm64-v8a native libraries; found: %s\\n" "${packaged_abis[*]:-(none)}" >&2
+              exit 1
+            fi
+            echo "Verified APK native ABI set: arm64-v8a"
+
+            actual_fingerprint="$("$IRONFOX_APKSIGNER" verify --print-certs "$IRONFOX_OUTPUTS_ARM64" | awk -F": " "/Signer #1 certificate SHA-256 digest/ { print tolower(\\$2); exit }")"
+            expected_fingerprint="dce49e5a0ab9643e8c71e3fb7bd8c40ecc9084211b55d7ec863e09abb985a538"
+            if [[ "$actual_fingerprint" != "$expected_fingerprint" ]]; then
+              echo "ERROR: APK signing certificate fingerprint does not match the Kitsune release key." >&2
+              exit 1
+            fi
+
+            mkdir -p "$IRONFOX_OUTPUTS_APK"
+            cp "$IRONFOX_OUTPUTS_ARM64" "$IRONFOX_OUTPUTS_APK/Kitsune-$IRONFOX_VERSION-arm64-v8a.apk"
+            sha256sum "$IRONFOX_OUTPUTS_APK/Kitsune-$IRONFOX_VERSION-arm64-v8a.apk"
+          ' 2>&1 | tee -a build/kitsune-build.log
+
+      - name: Capture container diagnostics
+        if: always()
+        shell: bash
+        run: |
+          {
+            date -u
+            docker inspect kitsune-arm64-build --format 'ContainerExitCode={{.State.ExitCode}} OOMKilled={{.State.OOMKilled}} Error={{.State.Error}} MemoryLimit={{.HostConfig.Memory}} CpuQuota={{.HostConfig.CpuQuota}}' 2>&1 || true
+            docker stats --no-stream kitsune-arm64-build 2>&1 || true
+            free -h
+            df -h "$GITHUB_WORKSPACE"
+          } >> build/kitsune-resource.log
 
       - name: Upload build diagnostics on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: Kitsune-arm64-build-log
+          name: Kitsune-arm64-build-diagnostics
           path: |
             build/kitsune-build.log
             build/kitsune-resource.log
           if-no-files-found: ignore
-          retention-days: 3
+          retention-days: 7
 
       - name: Upload signed ARM64 APK
         uses: actions/upload-artifact@v4
@@ -237,3 +231,15 @@ jobs:
           path: outputs/apk/Kitsune-*-arm64-v8a.apk
           if-no-files-found: error
           retention-days: 7
+
+      - name: Clean up signing material and container
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          docker rm --force kitsune-arm64-build >/dev/null 2>&1
+          sudo chown -R "$(id -u):$(id -g)" "$GITHUB_WORKSPACE"
+          rm -f "$GITHUB_WORKSPACE/env_override.sh"
+          if [[ -n "${KITSUNE_SIGNING_DIR:-}" ]]; then
+            rm -rf "$KITSUNE_SIGNING_DIR"
+          fi
