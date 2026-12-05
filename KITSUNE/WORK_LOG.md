@@ -500,3 +500,11 @@ Inspected on `dev` without modifying source files:
 - This GitHub integration exposes no workflow-dispatch action. A push-triggered run must be checked for the new commit; if GitHub does not enqueue it automatically, the workflow must be manually dispatched in the Actions UI on `dev`.
 - YAML/Bash syntax validation and the new run's execution outcome are pending this log entry. No APK build, signing, or artifact success is claimed at this point.
 - Risks: recursive ownership restoration may take time on the large downloaded source tree; hosted runner must still pass the 45 GiB disk preflight. API key restrictions are configured by the repository owner and the key remains a Google credential; rotate it if it is ever exposed.
+
+
+### Corrected ARM64 workflow run started
+
+- GitHub Actions run `47498533988`, job `145607069992`, triggered by source commit `f02c60789df134fab4517ce7e133a4f67350c9ab`.
+- Run URL: https://github.com/Cutie-Cookie/Kitsune/actions/runs/47498533988
+- Job setup and checkout succeeded. Runner disk reclamation is in progress; Fedora image build and the source/prebuild/compile/sign step have not started at the latest check.
+- This confirms the corrected workflow was accepted and queued. It does not yet establish that disk preflight, source acquisition, prebuild, compilation, signing, or artifact upload will succeed.
