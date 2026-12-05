@@ -699,3 +699,13 @@ Inspected on `dev` without modifying source files:
 - Retrieved the exact pinned Gecko file `python/mozbuild/mozbuild/mozconfig.py` from `mozilla-firefox/firefox` at revision `33d569888c777e03a147c8318550602589eca55d`. The pinned source uses `env = sanitize_shell_env(os.environ)`, not the `env = dict(os.environ)` context assumed in the earlier patch. The changed shell line itself is present and unchanged.
 - Updated `patches/gecko-mozconfig-loader-bash.patch` to use a minimal one-line hunk for the shell selection, avoiding unrelated context. Commit: `19d030e807923b96328978938afe1e4117e1df5a`.
 - The new push triggers another ARM64 build. Required proof: both patch hunks pass dry-run against the pinned source, mozconfig evaluation succeeds, then GeckoView/Fenix compile and APK package/signature checks complete. No APK produced by run #20.
+
+
+## 2026-12-05 — Gecko vendor branding conflict
+
+- Source branch baseline before correction: `dev` at `19d030e807923b96328978938afe1e4117e1df5a`.
+- ARM64 Actions run `47513988457` (job `145655325132`) passed runner setup, toolchain image creation, source acquisition, prebuild, and Gecko mozconfig-loader execution. Gecko configure then failed with `ConflictingOptionError`: `MOZ_APP_VENDOR=Kitsune` conflicted with an inherited implied `MOZ_APP_VENDOR=IronFox OSS`.
+- Traced the conflicting value to `scripts/prebuild-if.sh:881`, which directly rewrites the pinned Gecko `mobile/android/moz.configure` vendor implication to `IronFox OSS`. This contradicted both `configs/mozconfigs/branding/common.mozconfig` and `patches/gecko-overlay/ironfox/ironfox.configure`, which set Kitsune as the vendor.
+- Corrected only that exact prebuild substitution to write `MOZ_APP_VENDOR", "Kitsune"` instead. Source commit: `50122eedf734a32594e6edb950f72ac12843782c`.
+- No security/privacy options or inherited hardening were changed. No APK was produced by run `47513988457`.
+- Validation performed: inspected the failed job's full log, read the exact prebuild substitution and both Kitsune vendor declarations, and confirmed the source branch head before editing. A new workflow run is expected from the source commit; verify it actually starts and then check configure, compile, package, ABI, signing fingerprint, and artifact stages. This source edit has not yet been runtime-validated.
