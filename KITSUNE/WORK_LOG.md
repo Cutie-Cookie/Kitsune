@@ -691,3 +691,11 @@ Inspected on `dev` without modifying source files:
 - Inspected `.github/workflows/kitsune-arm64-build.yml`, `scripts/patches.sh`, `scripts/prebuild-if.sh`, and the run #19 job log. Confirmed the patch application step and traced the explicit `sh` invocation to Gecko's Python caller.
 - Static source update committed; the new push should trigger the next ARM64 Actions run. That run must prove the updated patch applies, mozconfig evaluation passes, GeckoView compiles, Fenix packages, and the APK passes ABI/package/signature-fingerprint checks before artifact upload.
 - No APK build success is claimed yet.
+
+
+## 2026-12-05 — Gecko patch context correction after run #20
+
+- Run #20 `47512765852`, job `145651563510`, failed in the patch validation stage before compilation. The log showed the new Python-caller hunk failed at line 130; the loader shebang hunk was separately recognized.
+- Retrieved the exact pinned Gecko file `python/mozbuild/mozbuild/mozconfig.py` from `mozilla-firefox/firefox` at revision `33d569888c777e03a147c8318550602589eca55d`. The pinned source uses `env = sanitize_shell_env(os.environ)`, not the `env = dict(os.environ)` context assumed in the earlier patch. The changed shell line itself is present and unchanged.
+- Updated `patches/gecko-mozconfig-loader-bash.patch` to use a minimal one-line hunk for the shell selection, avoiding unrelated context. Commit: `19d030e807923b96328978938afe1e4117e1df5a`.
+- The new push triggers another ARM64 build. Required proof: both patch hunks pass dry-run against the pinned source, mozconfig evaluation succeeds, then GeckoView/Fenix compile and APK package/signature checks complete. No APK produced by run #20.
