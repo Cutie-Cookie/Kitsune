@@ -101,7 +101,7 @@ jobs:
             echo "::error::Unexpected pre-existing env_override.sh; refusing to overwrite it."
             exit 1
           fi
-          printf 'export IRONFOX_SB_GAPI_KEY_FILE=%q\\n' "$signing_dir/safe-browsing-api-key.txt" \
+          printf 'export IRONFOX_SB_GAPI_KEY_FILE=%q\n' "$signing_dir/safe-browsing-api-key.txt" \
             > "$GITHUB_WORKSPACE/env_override.sh"
           chmod 600 "$GITHUB_WORKSPACE/env_override.sh"
           cleanup_build_inputs() {
