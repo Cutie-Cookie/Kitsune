@@ -290,3 +290,11 @@ Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
 - Run #19's log confirms the registered shebang patch was applied. Further source inspection identified why it did not resolve the failure: `python/mozbuild/mozbuild/mozconfig.py` explicitly invokes the loader using `sh`, bypassing the shebang.
 - Updated `patches/gecko-mozconfig-loader-bash.patch` in source commit `ac17ac8c5b6fa00db0dc0ec60fbe5dca673d54ab` to make the Python caller select Bash on non-Windows platforms and preserve the existing `sh` path for Windows/MSYS; the shebang correction remains.
 - The new Actions run must confirm patch application and successful mozconfig evaluation before continuing to GeckoView compilation, Fenix packaging, ABI/package checks, signature verification, and artifact upload. No APK is available yet.
+
+
+## 2026-12-05 — Gecko patch context correction
+
+- Run #20 (`47512765852`) failed at Gecko patch dry-run. The log identified a context mismatch in the `mozconfig.py` hunk, not a failure of the shell-selection logic.
+- Verified the pinned source directly at revision `33d569888c777e03a147c8318550602589eca55d`: `mozconfig.py` uses `env = sanitize_shell_env(os.environ)`, whereas the prior patch incorrectly expected `env = dict(os.environ)`.
+- Updated the patch to use a minimal one-line hunk changing `shell = "sh"` to select Bash on non-Windows platforms, retaining the loader shebang hunk. Commit `19d030e807923b96328978938afe1e4117e1df5a`.
+- Awaiting fresh run validation; no APK produced by run #20. Continue through mozconfig, Gecko compile, Fenix packaging, ABI/package, signature fingerprint, and artifact checks.
