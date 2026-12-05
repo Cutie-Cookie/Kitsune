@@ -738,3 +738,15 @@ Inspected on `dev` without modifying source files:
 - Static context comparison: the first hunk matches the pinned GmsCore `buildscript.repositories` block; the second matches `subprojects.repositories`. Hunk counts now match the two inserted lines per hunk.
 - Updated `KITSUNE/README.md`, `FILE_MAP.md`, `TESTING.md`, and this work log on `kitsune/plan`.
 - A new dev push should trigger ARM64 run #24. That run must prove patch application, Maven mirror resolution, full compile/package, APK ABI/package checks, PKCS12 signing fingerprint, and artifact upload. No APK success is claimed.
+
+
+## 2026-12-05 — CI runtime and ABI scope investigation
+
+- Investigated failed run #24 (47517852993, source 05a053ae4f76b4bf07379941bb559a40b8a47efc). Runtime approximately 1h56m. GitHub job log download returned 404/BlobNotFound; step metadata disagreed with overall failure. Exact final error unavailable, so no failure-stage guess is recorded.
+- Verified ABI path: workflow calls build.sh arm64; build-if maps to arm64-v8a/Rust arm64; Fenix Gradle ABI include list is rewritten to that single ABI and universal APK disabled; ARM64 mozconfig targets aarch64-linux-android and disables Android bundle. No ARMv7, x86_64, or multi-ABI bundle target is invoked.
+- Source archives are stored under external/downloads/ and existing archives are retained. Caching that directory can avoid repeat downloads while extracted sources remain fresh.
+- build.mozconfig explicitly disables ccache and Cargo incremental. Mozilla documents sccache as a cross-build compiler cache for C/C++ and Rust, with warm-cache gains but slower initial use; candidate requires pinned toolchain/cache validation.
+- Gradle user-home dependency/wrapper caches are suitable for repeat-run caching. Current HOME maps to build/home.
+- Builder image is rebuilt on every fresh runner; Containerfile performs Fedora package update/install. A versioned, digest-pinned GHCR builder image can remove that repeated setup.
+- Next recommended work: implement safe source archive and Gradle caches, failure-log artifact upload and stage timing; then prebuilt builder image; then evaluate sccache. Avoid caching mutated Gecko source/object trees until correctness and cache-size behavior are proven.
+- No source/workflow change or build rerun was made during this investigation. No APK or build success is claimed.
