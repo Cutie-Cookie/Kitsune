@@ -146,3 +146,14 @@ The user confirmed on 2026-12-05 that all four repository secrets have been conf
 **Reason:** The primary target device is most comfortable with the 64-bit ARM ABI. The inherited `bundle` target includes ARM64, ARMv7, and x86_64, so it is not equivalent to an ARM64-only APK.
 
 **Validation:** Static inspection of `scripts/build-if.sh` confirms `arm64` maps to `arm64-v8a`, while `bundle` maps to all three ABIs. No APK build has yet been run.
+
+
+## D-018 — Use a first-party GitHub Actions workflow for the initial ARM64 build
+
+**Decision:** Add `.github/workflows/kitsune-arm64-build.yml` on `dev`. It builds the stable release Fenix APK using `./scripts/get_sources.sh`, `./scripts/prebuild.sh`, and `./scripts/build.sh arm64` inside the existing Fedora container. It does not use the inherited GitLab-only `ci-build.sh` wrapper.
+
+**Signing/security:** The workflow consumes the four configured GitHub secrets only at job runtime, decodes PKCS12 inside the ephemeral container, writes temporary password files with restrictive permissions, and cleans up the signing directory. It verifies the resulting APK's signer fingerprint against the established Kitsune certificate before artifact upload. No signing material is copied into the checkout or uploaded.
+
+**Runner constraints:** Use `ubuntu-24.04`, clean unused hosted-runner software, and fail before source acquisition unless at least 45 GiB free disk remains. The job timeout is six hours. Only the `arm64-v8a` ABI is built.
+
+**Validation status:** Workflow YAML parsed; host and container Bash blocks passed `bash -n`. The workflow has not run; no APK exists from this workflow. The GitHub connector has no dispatch action, and no run was visible after the workflow commit. Manual dispatch may be required.
