@@ -53,3 +53,65 @@ GitHub Actions, release automation, signing, update-manifest hosting, and artifa
 ## Security boundary
 
 Never commit signing keys, keystores, passwords, tokens, or build credentials. Keep build outputs and external source trees out of source control.
+
+## CI build decomposition and performance research — 2026-12-05
+
+### What upstream IronFox actually does
+
+The public `ironfox-oss/IronFox` GitHub mirror exposes the same build scripts and an upstream `.gitlab-ci.yml`. Its official GitLab pipeline is more structured than the first Kitsune GitHub Actions workflow:
+
+- A lightweight lint job runs before the expensive builds.
+- A dedicated container-image job builds and publishes the Fedora builder image only when the Containerfile or CI configuration changes; later build jobs consume that image rather than rebuilding all packages every run.
+- `build-geckoview` runs a parallel architecture matrix and has a two-hour job timeout.
+- `build-fenix` depends on the GeckoView job artifacts and has a three-hour timeout.
+- The GitLab pipeline caches Cargo registry state and Gradle dependency state, including `build/.cargo/registry/{index,cache}`, `build/.cargo/git/db`, `build/.gradle/caches`, and `build/gradle/cache`.
+- The upstream `scripts/ci-build.sh` has project-specific source acquisition and prebuild targets, and separates GeckoView from Fenix for its official CI flow.
+
+The upstream GeckoView/Fenix split is specifically coupled to its bundle build: the Fenix job targets `bundle` and downloads GeckoView AARs for ARM64, ARM, and x86_64 before assembling the multi-ABI build. That is not directly reusable for Kitsune's strict single-ABI APK requirement.
+
+### Why a direct multi-job copy is not safe for Kitsune ARM64
+
+- `scripts/build-if.sh` supports the `geckoview` project target, but its ordinary Fenix dependency graph includes GeckoView.
+- The separate GeckoView AAR inputs (`IRONFOX_GECKOVIEW_AAR_ARM64`, etc.) are consumed by the fat-AAR/bundle path. The current normal `arm64` Fenix path does not have a verified switch to consume a separately built single-ABI AAR instead of building GeckoView in its own source/object tree.
+- Setting the build target to `bundle` to reuse the upstream split would build multiple ABIs and is prohibited for Kitsune's device build.
+- Splitting source acquisition/prebuild and compilation into separate GitHub-hosted jobs would require transferring a very large prepared source tree and/or object directory. GitHub-hosted jobs use fresh VMs, so the workspace does not persist automatically. Large artifact transfers can cost more time than they save.
+- Do not upload the entire prepared Gecko source tree as a routine workflow artifact, and do not assume GitHub Actions cache is suitable for arbitrary multi-tens-of-gigabytes source/object trees.
+
+### Safe near-term design
+
+Keep source acquisition, prebuild, native compilation, Fenix packaging, signing, and verification on one runner/workspace for now, but make them independently visible GitHub Actions steps or well-defined logged sub-stages. This preserves the mutated source tree and build outputs without cross-job transfer. It also makes normal script failures attributable to a stage. It cannot by itself recover logs after a hard runner/VM loss; the runner resource log and artifact upload remain useful for that case.
+
+A future true GeckoView/Fenix multi-job split is possible only after adding and testing an explicit single-ABI GeckoView AAR handoff in the build scripts. Such a change must preserve the exact `arm64-v8a` output and prove that the Fenix job does not silently rebuild or package another ABI.
+
+### Important cache-path correction
+
+Inspection of the current `scripts/env_common.sh` on `dev` confirms these defaults:
+
+- Gradle user home: `build/.gradle` (`IRONFOX_GRADLE_HOME`).
+- F-Droid Gradle wrapper cache: `build/gradle/cache` (`IRONFOX_GRADLE_CACHE`).
+- Local Maven repository: `build/.m2/repository` (`IRONFOX_MAVEN_LOCAL`).
+- Cargo home: `build/.cargo` (`IRONFOX_CARGO_HOME`).
+
+The current workflow's Actions cache path `build/home/.gradle` is not the configured Gradle user home. The workflow sets `HOME=build/home`, but the build scripts explicitly pass `-Dgradle.user.home=build/.gradle`; therefore the existing cache path misses the main Gradle dependency cache. Correct this after the currently active run completes so the run is not cancelled by a new push.
+
+Align cache paths with the actual script variables and the upstream cache strategy. Start with Gradle dependency caches and Cargo registry/git caches; verify cache-hit size and restore/save timings. Do not cache the generated local Maven repository or prepared source/object directories without a versioning and correctness design.
+
+### Compiler cache
+
+Mozilla's Firefox build documentation supports sccache via `ac_add_options --with-ccache=sccache`. Mozilla documents hot-cache compilation gains that can reach roughly 2–3x for supported C/C++ compilation, with the initial cache fill slower. sccache also supports Rust compilation with important constraints.
+
+Kitsune's current `configs/mozconfigs/build.mozconfig` explicitly uses `--without-ccache`, clears `CCACHE`, and disables Cargo incremental compilation. These settings must be understood before introducing sccache. A proposed experiment should use a pinned sccache version, preserve release optimization and all privacy/security hardening, keep Cargo incremental disabled, enable only the compiler cache, and report cache hit/miss statistics. Validate C/C++ and Rust coverage separately; some Rust crates/linker/proc-macro invocations are not cacheable.
+
+sccache has a GitHub Actions cache backend (`SCCACHE_GHA_ENABLED=on`). GitHub's default repository cache allowance is 10 GB with seven-day inactivity eviction; larger quotas can incur storage charges. Cache keys/prefixes must separate incompatible Gecko revisions, target ABI, mozconfig, toolchain/compiler versions, and release configuration. Never store secrets in any cache.
+
+### Builder image and runner sizing
+
+The current workflow rebuilds the Fedora toolchain image each run with `docker build --pull`; the Containerfile performs a Fedora refresh and installs the build packages. Upstream IronFox instead builds/publishes the image as a separate CI job only when its definition changes. Kitsune should adopt a versioned GHCR builder image pinned by immutable digest, with an intentional scheduled/manual refresh process for security updates, rather than reinstalling the full toolchain every build.
+
+GitHub's current standard runner reference lists public-repository Ubuntu runners as 4 vCPU, 16 GB RAM, and 14 GB SSD. Public repositories can use standard hosted runners without per-minute charges. Larger runners require Team/Enterprise Cloud and are billed even for public repositories; examples include 8 vCPU/32 GB/300 GB and 16 vCPU/64 GB/600 GB. Treat larger runners as an optional paid path, not a free upgrade.
+
+### Current active validation
+
+- Run #29 (`47546861904`) on commit `c1bf51003ea52094c64ed42b016072fefbc4b3d4` was still in progress during this investigation.
+- No source workflow changes were made during this investigation so that the active run would not be cancelled.
+- Next implementation order: correct the Gradle/Cargo cache paths; version and pin the builder image; then prototype sccache and measure the cold and warm builds. Revisit a multi-job GeckoView/Fenix handoff only as a separate source/build-script change with ARM64-only validation.
