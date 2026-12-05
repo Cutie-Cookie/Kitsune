@@ -164,3 +164,10 @@ The user confirmed on 2026-12-05 that all four repository secrets have been conf
 - The workflow must export `IRONFOX_CI=1` inside the Fedora container before any inherited script sources `env.sh`. Without it, `env_common.sh` defaults to local-contributor mode and attempts to configure a pre-commit hook during source acquisition.
 - This flag selects the inherited CI behavior and prevents contributor-only hook setup. It does not skip source acquisition, prebuild, compilation, APK signing, or certificate verification.
 - The omission caused run #1 (`47456694444`) to fail before prebuild. Corrected in commit `37e808f47ee46fcc78963b60c84cbef4f678f9fa`; run #2 (`47457811599`) is in progress. No build success is claimed yet.
+
+
+### D-018 implementation follow-up — avoid GitLab-only CI initialization
+
+- Do not set `IRONFOX_CI=1` in the GitHub Actions workflow: the pinned inherited `scripts/env.sh` accepts only `IRONFOX_CI_TYPE=gitlab` and requires GitLab environment variables.
+- Instead, the workflow creates `build/set-hook` before source acquisition. Both inherited hook-install call sites check this marker, allowing the one-shot CI checkout to skip contributor hook installation without activating GitLab-specific CI setup.
+- Run #2 (`47457811599`) failed on the missing CI type. Corrected in workflow commit `ca349b5f045167c4da01f81a9c2ef132095f9203`; run #3 (`47458203646`) is active.
