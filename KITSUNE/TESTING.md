@@ -319,3 +319,12 @@ Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
 - Inspected the exact pinned GmsCore `build.gradle` at `f686900c68aa84d1605b52304f6615f3593c6f50`. The patch's two hunks each add two lines, but their unified-diff headers declared only one added line; the second new-file start coordinate also failed to account for the first hunk's insertion.
 - Corrected headers to `@@ -58,6 +58,8 @@` and `@@ -121,6 +123,8 @@` in source commit `05a053ae4f76b4bf07379941bb559a40b8a47efc`.
 - Static comparison confirms the hunk context matches the pinned file's two repository blocks. The next fresh-source Actions run must still prove the patch dry-run/application and mirror dependency resolution; no compilation, APK, signing, or artifact was produced by run `47516214365`.
+
+
+## 2026-12-05 — ARM64 target and CI runtime investigation
+
+- Confirmed workflow calls only ./scripts/build.sh arm64; build-if maps this to arm64-v8a; Fenix Gradle ABI include list is narrowed to that single ABI and universal APK generation is disabled; ARM64 mozconfig targets aarch64-linux-android and disables Android bundle mode.
+- Run #24 (47517852993) failed after about 1h56m. GitHub log-download endpoint returns 404/BlobNotFound and step metadata is inconsistent, so exact failure location is unknown.
+- Identified repeat-run time sinks: no persistent Gradle home, source archives re-downloaded on fresh runners, Fedora toolchain image rebuilt on every run, and Gecko mozconfig explicitly disables ccache and Cargo incremental compilation.
+- Recommended order: cache external/downloads and Gradle user home; build and digest-pin a GHCR toolchain image; evaluate Mozilla sccache with bounded trusted-branch cache; add per-stage timing and failure-log artifacts.
+- No speed optimizations were applied; no changes to Gecko, security hardening, release flags, or ABI configuration.
