@@ -477,3 +477,26 @@ Inspected on `dev` without modifying source files:
 - Run #3 has no artifact; artifact listing returned zero. No APK was produced or signed in that run.
 - The next run must still complete the actual ARM64 build, `apksigner` verification, expected certificate fingerprint comparison, artifact upload, and post-download checks for package ID `dev.kitsune.browser`, sole ABI `arm64-v8a`, certificate fingerprint, and APK SHA-256.
 - No signing secrets were exposed or recorded. No GitHub Release was created.
+
+
+## 2026-12-05 — Safe Browsing secret wiring and runner permission recovery
+
+### Branch baseline and source change
+- Source branch baseline: `dev` at `4e1fe2ffdf23013d40ba74f5e9f51cd9728c5f4f`.
+- Planning branch baseline: `kitsune/plan` at `5281126631d7dcdb3c296d1910286ddb813bad67`.
+- Inspected `.github/workflows/kitsune-arm64-build.yml`, `scripts/env_common.sh`, `scripts/build-if.sh`, `scripts/env_ci.sh`, and the latest failed workflow job logs.
+- Latest prior attempt: run `47460017319`, job `145485869547`; Docker-created root-owned workspace files caused host setup to fail with permission denied while creating `build/` and its ADB link.
+- The preceding run `47460004534` exposed the missing Safe Browsing API-key file requirement. `scripts/build-if.sh` validates `IRONFOX_SB_GAPI_KEY_FILE` and CI must fail if it is missing. The current GitHub workflow did not yet pass the new repository secret into the container.
+
+### Corrective workflow change
+- Source commit `f02c60789df134fab4517ce7e133a4f67350c9ab` — `ci: pass Safe Browsing key and restore runner workspace permissions`.
+- Updated `.github/workflows/kitsune-arm64-build.yml` to require `KITSUNE_SAFE_BROWSING_API_KEY`, pass it only through the job/container environment, write it to a mode-600 temporary file under the container's private temporary signing directory, and set `IRONFOX_SB_GAPI_KEY_FILE` to that path for the inherited build.
+- Added a host-shell EXIT trap to restore runner ownership recursively after Docker exits, including on failure, so the next host step and artifact upload can access files created by the root-running build container.
+- Preserved the existing `build/set-hook` behavior, pinned source acquisition, prebuild, ARM64-only build target, PKCS12 signing, certificate fingerprint verification, and artifact-only upload. Safe Browsing was not disabled.
+- No secret values were read, printed, or added to Git.
+
+### Validation and current status
+- Read back the updated workflow from `dev`; confirmed the Safe Browsing secret is wired into both host and container environments, the API key file is mode 600 and stored outside the workspace, and the ownership restoration trap is present.
+- This GitHub integration exposes no workflow-dispatch action. A push-triggered run must be checked for the new commit; if GitHub does not enqueue it automatically, the workflow must be manually dispatched in the Actions UI on `dev`.
+- YAML/Bash syntax validation and the new run's execution outcome are pending this log entry. No APK build, signing, or artifact success is claimed at this point.
+- Risks: recursive ownership restoration may take time on the large downloaded source tree; hosted runner must still pass the 45 GiB disk preflight. API key restrictions are configured by the repository owner and the key remains a Google credential; rotate it if it is ever exposed.
