@@ -311,3 +311,11 @@ Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
 - If Gradle reports many known Maven Central artifacts missing during GmsCore classpath configuration, verify the exact URLs and repository responses before changing dependency versions or removing microG.
 - The patch now places the Google-hosted Maven Central mirror (`https://maven-central.storage-download.googleapis.com/maven2/`) before `mavenCentral()` in both repository blocks, retaining Central and Google fallbacks. The mirror is a third-party mirror and may lag; confirm successful resolution in CI.
 - Source commit `881922407e9ee3efce02fc760d6c6bdb4b1e8b8b`; patch application and actual dependency resolution remain pending CI validation.
+
+
+## 2026-12-05 — microG Maven patch format validation
+
+- ARM64 workflow run `47516214365` (job `145662228652`, source `881922407e9ee3efce02fc760d6c6bdb4b1e8b8b`) passed source acquisition, prebuild, Gecko configuration, and Fenix preparation, then failed while validating `patches/microg-localize-maven.patch`: `patch: malformed patch at line 13`.
+- Inspected the exact pinned GmsCore `build.gradle` at `f686900c68aa84d1605b52304f6615f3593c6f50`. The patch's two hunks each add two lines, but their unified-diff headers declared only one added line; the second new-file start coordinate also failed to account for the first hunk's insertion.
+- Corrected headers to `@@ -58,6 +58,8 @@` and `@@ -121,6 +123,8 @@` in source commit `05a053ae4f76b4bf07379941bb559a40b8a47efc`.
+- Static comparison confirms the hunk context matches the pinned file's two repository blocks. The next fresh-source Actions run must still prove the patch dry-run/application and mirror dependency resolution; no compilation, APK, signing, or artifact was produced by run `47516214365`.
