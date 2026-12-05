@@ -107,10 +107,17 @@ jobs:
             --env "IRONFOX_ANDROID_KEYSTORE_PASS_FILE=$signing_dir/keystore-password.txt" \
             --env "IRONFOX_ANDROID_KEYSTORE_KEY_ALIAS=$KITSUNE_ANDROID_KEY_ALIAS" \
             --env "IRONFOX_ANDROID_KEYSTORE_KEY_PASS_FILE=$signing_dir/key-password.txt" \
-            --env "IRONFOX_SB_GAPI_KEY_FILE=$signing_dir/safe-browsing-api-key.txt" \
+            --env "KITSUNE_SAFE_BROWSING_KEY_FILE=$signing_dir/safe-browsing-api-key.txt" \
             kitsune-builder:ci \
             /bin/bash -euo pipefail -c '
               umask 077
+              # Re-export the Safe Browsing key path in the build shell so every
+              # inherited environment bootstrap sees it, and validate the read-only mount.
+              export IRONFOX_SB_GAPI_KEY_FILE="$KITSUNE_SAFE_BROWSING_KEY_FILE"
+              if [[ ! -s "$IRONFOX_SB_GAPI_KEY_FILE" || ! -r "$IRONFOX_SB_GAPI_KEY_FILE" ]]; then
+                echo "::error::Safe Browsing key file is not readable inside the build container."
+                exit 1
+              fi
               # This is a one-shot build checkout; skip installing contributor-only Git hooks.
               mkdir -p build
               touch build/set-hook
