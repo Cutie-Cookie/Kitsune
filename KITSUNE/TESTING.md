@@ -117,10 +117,9 @@ The existing shell interface requires:
 
 PKCS12 uses the same password for the keystore and private key. Separate password files may contain the same one-line value. Do not place either password file or the keystore in Git.
 
-Reserved GitHub Actions secret names (not yet created or consumed by a workflow):
-`KITSUNE_ANDROID_KEYSTORE_BASE64`, `KITSUNE_ANDROID_KEYSTORE_PASSWORD`, `KITSUNE_ANDROID_KEY_ALIAS`, and `KITSUNE_ANDROID_KEY_PASSWORD`.
+The user confirmed on 2026-12-05 that all four GitHub Actions repository secrets have been configured: `KITSUNE_ANDROID_KEYSTORE_BASE64` (Base64-encoded PKCS12 keystore), `KITSUNE_ANDROID_KEYSTORE_PASSWORD` (keystore password), `KITSUNE_ANDROID_KEY_ALIAS` (`kitsune-release`), and `KITSUNE_ANDROID_KEY_PASSWORD` (private-key password). Secret values must never be read into logs, printed, or committed. Important: the generated keystore is PKCS12 (`.p12`), not JKS.
 
-The current repository contains `.gitlab-ci.yml` and `scripts/env_ci.sh`, but no `.github/workflows/` directory. The inherited `env_ci.sh` still points to IronFox-named paths and alias `ironfox`; it must be adapted before it can be used for Kitsune CI. GitHub secrets do not automatically populate the file paths expected by the current shell scripts.
+The current repository contains `.gitlab-ci.yml` but no `.github/workflows/` workflow. The inherited `scripts/env_ci.sh` still points to IronFox-specific keystore paths and alias `ironfox`; the CI build script also gates Fenix builds to the upstream official repository. GitHub secrets do not automatically populate the file paths expected by the shell scripts. A first-party GitHub Actions workflow must decode the PKCS12 secret to a temporary `.p12`, create protected one-line password files, set the inherited `IRONFOX_ANDROID_*` variables to those temporary paths and `kitsune-release`, and clean up securely. APK signing should explicitly select PKCS12 with `apksigner --ks-type PKCS12`; Bundletool signing must be validated with the pinned JDK/Bundletool combination.
 
 ### Signing-key generation checks — 2026-12-05
 
@@ -128,3 +127,12 @@ The current repository contains `.gitlab-ci.yml` and `scripts/env_ci.sh`, but no
 - Verified the keystore can be opened with its generated password and the alias resolves to a `PrivateKeyEntry`.
 - Base64-encoded the keystore, decoded it again, and compared the decoded bytes with the original; exact round-trip passed.
 - No APK/AAB was signed. No application build, source acquisition, prebuild, Gradle compilation, CI workflow, or device test was run.
+
+
+### Architecture default — 2026-12-05
+
+- Default Kitsune application build target is `arm64`, which maps in the inherited build script to Android ABI `arm64-v8a`.
+- Do not use the `bundle` target for the user's normal device build: the inherited bundle target intentionally includes ARM64, ARMv7, and x86_64.
+- Other ABI targets should only be built when explicitly requested.
+- The current project notebook estimates approximately 50 GB free disk per build variant. The available execution container has only 30 GB total disk, no Docker/Podman executable, and cannot resolve GitHub for source acquisition; it cannot run this build.
+- No GitHub Actions workflow or configured self-hosted runner is present in the repository. The secrets are configured but are not consumed yet. No build was attempted or claimed in this session.
