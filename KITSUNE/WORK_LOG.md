@@ -648,3 +648,13 @@ Inspected on `dev` without modifying source files:
 
 ### Validation status
 - Commit push triggers a fresh ARM64 workflow run. Pending: prove the inherited Safe Browsing validation accepts the path, complete Gecko/Fenix compilation, verify APK signature and expected certificate fingerprint, and upload the ARM64 artifact. No successful build is claimed yet.
+
+
+## 2026-12-05 — Safe Browsing workflow quoting failure and host-side correction
+
+- Inspected failed run #15: `47508123757`, job `145636970284`, source commit `ce87fb01ab1fac578b61c6bca4beba9d501e8209`.
+- The Actions job environment contained the masked `KITSUNE_SAFE_BROWSING_API_KEY` secret. The job failed before Docker started: the single-quoted inner container script contained a `printf '...'` command, which terminated the outer shell string and caused the host runner to expand unset `IRONFOX_ROOT`. This was a workflow quoting defect, not evidence of an invalid Google API key.
+- Corrected `.github/workflows/kitsune-arm64-build.yml` by creating the temporary root-level `env_override.sh` on the Actions host before Docker starts. The host uses Bash `printf %q` to write only the mounted temporary key-file path (not the key contents); the file is mode 600 and the host EXIT cleanup removes it and the temporary secret directory. The container now reads the already-present override during the first `env_common.sh` initialization. The read-only secret mount and early readability check remain.
+- Workflow commits: `5d8c13f638423f660224047f2b34c57145c9983e` (host-side override change), then `5600bd0cf95c50976840d963d2c9367d40de369b` (corrected the printf newline escape after static readback).
+- Run #16 `47508651478` was triggered by the intermediate commit; run #17 `47508687095` uses the corrected final commit. Monitor #17 for first bootstrap, source acquisition, prebuild, compilation, signing verification, and artifact upload.
+- No APK has been produced or verified by run #15. The new runs are pending/in progress at the time of this note; no build success is claimed.
