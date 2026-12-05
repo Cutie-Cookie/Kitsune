@@ -145,3 +145,9 @@ The keystore and its Base64 representation are generated deliverables, not repos
 
 - `patches/gecko-mozconfig-loader-bash.patch` now updates both `python/mozbuild/mozbuild/mozconfig.py` (the Python caller selects Bash on non-Windows platforms while preserving Windows/MSYS `sh`) and `python/mozbuild/mozbuild/mozconfig_loader` (Bash shebang). Source commit: `ac17ac8c5b6fa00db0dc0ec60fbe5dca673d54ab`.
 - The patch is registered in `scripts/patches.yaml`. The earlier shebang-only form was insufficient because the Python caller explicitly invoked `sh mozconfig_loader`, bypassing the shebang.
+
+
+### Gecko patch context correction
+
+- Run #20 exposed that the pinned Gecko `mozconfig.py` has `env = sanitize_shell_env(os.environ)`; an earlier patch hunk incorrectly expected `env = dict(os.environ)`.
+- The patch now uses a minimal one-line hunk changing only the shell selection, plus the loader shebang. Source commit: `19d030e807923b96328978938afe1e4117e1df5a`.
