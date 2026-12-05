@@ -123,3 +123,15 @@ Priorities are ordered by dependencies, not by visual appeal.
 - [ ] Verify the latest commit supersedes runs #25 and #26 and complete a single current ARM64 run.
 
 - [x] Confirm superseded runs #25 and #26 were cancelled; latest run #27 (`47529265324`) is queued for the current workflow revision.
+
+
+### ARM64 CI performance research — 2026-12-05
+
+- [x] Inspect upstream IronFox GitLab pipeline and source-build stages.
+- [x] Compare upstream GeckoView/Fenix job split with Kitsune's ARM64-only build dependency graph.
+- [x] Identify actual Gradle/Cargo cache paths from `scripts/env_common.sh`.
+- [ ] Fix the GitHub Actions Gradle cache path: replace unused `build/home/.gradle` with the actual `build/.gradle`; add bounded `build/gradle/cache` and selected `build/.cargo` registry/git caches. Wait until the active run ends before changing `dev`.
+- [ ] Replace per-run Fedora image rebuild with a GHCR builder image pinned by immutable digest; refresh it intentionally for security updates.
+- [ ] Prototype pinned Mozilla sccache integration and measure cold/warm build duration and hit rates without changing release optimization/security settings.
+- [ ] Consider a one-ABI GeckoView AAR handoff only after designing and testing the build-script interface; never use the multi-ABI `bundle` target for the ARM64-only device APK.
+- [ ] Continue investigating why previous GitHub-hosted runs stopped after about two hours. Current telemetry run #29 must complete before drawing a resource/OOM conclusion.
