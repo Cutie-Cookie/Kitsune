@@ -1,0 +1,128 @@
+name: Kitsune ARM64 Android build
+
+on:
+  push:
+    branches:
+      - dev
+    paths-ignore:
+      - "KITSUNE/**"
+      - "**/*.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kitsune-arm64-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-arm64:
+    name: Build and sign Kitsune (arm64-v8a)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          ref: dev
+          persist-credentials: false
+
+      - name: Reclaim runner disk space
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /opt/ghc \
+            /usr/local/share/boost \
+            /usr/local/lib/android/sdk \
+            /usr/local/.ghcup \
+            /usr/share/swift \
+            /opt/microsoft \
+            /usr/local/share/powershell \
+            /usr/local/share/chromium \
+            /opt/hostedtoolcache/CodeQL
+          docker system prune --all --force
+          df -h
+          available_kb="$(df -Pk "$GITHUB_WORKSPACE" | awk 'NR == 2 { print $4 }')"
+          required_kb=$((45 * 1024 * 1024))
+          if (( available_kb < required_kb )); then
+            echo "::error::Insufficient runner disk after cleanup. Need at least 45 GiB free for this Firefox/Gecko build."
+            exit 1
+          fi
+
+      - name: Build Fedora toolchain image
+        run: docker build --pull -f Containerfile -t kitsune-builder:ci .
+
+      - name: Acquire sources, prebuild, compile and sign ARM64 APK
+        shell: bash
+        env:
+          KITSUNE_ANDROID_KEYSTORE_BASE64: ${{ secrets.KITSUNE_ANDROID_KEYSTORE_BASE64 }}
+          KITSUNE_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.KITSUNE_ANDROID_KEYSTORE_PASSWORD }}
+          KITSUNE_ANDROID_KEY_ALIAS: ${{ secrets.KITSUNE_ANDROID_KEY_ALIAS }}
+          KITSUNE_ANDROID_KEY_PASSWORD: ${{ secrets.KITSUNE_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${KITSUNE_ANDROID_KEYSTORE_BASE64:?Missing KITSUNE_ANDROID_KEYSTORE_BASE64}"
+          : "${KITSUNE_ANDROID_KEYSTORE_PASSWORD:?Missing KITSUNE_ANDROID_KEYSTORE_PASSWORD}"
+          : "${KITSUNE_ANDROID_KEY_ALIAS:?Missing KITSUNE_ANDROID_KEY_ALIAS}"
+          : "${KITSUNE_ANDROID_KEY_PASSWORD:?Missing KITSUNE_ANDROID_KEY_PASSWORD}"
+          if [[ "$KITSUNE_ANDROID_KEY_ALIAS" != "kitsune-release" ]]; then
+            echo "::error::Unexpected Kitsune signing alias."
+            exit 1
+          fi
+
+          docker run --rm \
+            --volume "$GITHUB_WORKSPACE:/app" \
+            --workdir /app \
+            --env KITSUNE_ANDROID_KEYSTORE_BASE64 \
+            --env KITSUNE_ANDROID_KEYSTORE_PASSWORD \
+            --env KITSUNE_ANDROID_KEY_ALIAS \
+            --env KITSUNE_ANDROID_KEY_PASSWORD \
+            kitsune-builder:ci \
+            /bin/bash -euo pipefail -c '
+              umask 077
+              signing_dir="$(mktemp -d /tmp/kitsune-signing.XXXXXX)"
+              trap '\''rm -rf "$signing_dir"'\'' EXIT
+
+              printf "%s" "$KITSUNE_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$signing_dir/kitsune-release.p12"
+              printf "%s" "$KITSUNE_ANDROID_KEYSTORE_PASSWORD" > "$signing_dir/keystore-password.txt"
+              printf "%s" "$KITSUNE_ANDROID_KEY_PASSWORD" > "$signing_dir/key-password.txt"
+              chmod 600 "$signing_dir/kitsune-release.p12" "$signing_dir/keystore-password.txt" "$signing_dir/key-password.txt"
+
+              export IRONFOX_ANDROID_KEYSTORE="$signing_dir/kitsune-release.p12"
+              export IRONFOX_ANDROID_KEYSTORE_PASS_FILE="$signing_dir/keystore-password.txt"
+              export IRONFOX_ANDROID_KEYSTORE_KEY_ALIAS="$KITSUNE_ANDROID_KEY_ALIAS"
+              export IRONFOX_ANDROID_KEYSTORE_KEY_PASS_FILE="$signing_dir/key-password.txt"
+              export IRONFOX_RELEASE=1
+              export IRONFOX_SIGN_SKIP_ADB=1
+
+              ./scripts/get_sources.sh
+              ./scripts/prebuild.sh
+              ./scripts/build.sh arm64
+
+              source ./scripts/env.sh
+              test -s "$IRONFOX_OUTPUTS_ARM64"
+              "$IRONFOX_APKSIGNER" verify --verbose --print-certs "$IRONFOX_OUTPUTS_ARM64"
+
+              actual_fingerprint="$("$IRONFOX_APKSIGNER" verify --print-certs "$IRONFOX_OUTPUTS_ARM64" | awk -F": " "/Signer #1 certificate SHA-256 digest/ { print tolower(\$2); exit }")"
+              expected_fingerprint="dce49e5a0ab9643e8c71e3fb7bd8c40ecc9084211b55d7ec863e09abb985a538"
+              if [[ "$actual_fingerprint" != "$expected_fingerprint" ]]; then
+                echo "ERROR: APK signing certificate fingerprint does not match the Kitsune release key." >&2
+                exit 1
+              fi
+
+              mkdir -p "$IRONFOX_OUTPUTS_APK"
+              cp "$IRONFOX_OUTPUTS_ARM64" "$IRONFOX_OUTPUTS_APK/Kitsune-$IRONFOX_VERSION-arm64-v8a.apk"
+              sha256sum "$IRONFOX_OUTPUTS_APK/Kitsune-$IRONFOX_VERSION-arm64-v8a.apk"
+            '
+
+      - name: Upload signed ARM64 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kitsune-arm64-v8a
+          path: outputs/apk/Kitsune-*-arm64-v8a.apk
+          if-no-files-found: error
+          retention-days: 7
