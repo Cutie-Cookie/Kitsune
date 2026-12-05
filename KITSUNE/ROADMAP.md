@@ -53,3 +53,8 @@ Priorities are ordered by dependencies, not by visual appeal.
 
 - Default device APK target is `arm64` / `arm64-v8a` only. Other ABI targets and the multi-ABI `bundle` are out of scope unless separately requested.
 - Build remains blocked on first-party Actions runner/workflow setup and sufficient disk: the documented build estimate is approximately 50 GB free per variant.
+
+
+### Initial ARM64 workflow execution — 2026-12-05
+
+- GitHub Actions run #1 (`47456694444`) has started. At the last check it was still reclaiming runner disk space; source acquisition and build steps were pending. This does not yet establish whether the hosted runner has sufficient disk or whether the APK can be built.
