@@ -343,3 +343,15 @@ Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
 - Latest workflow source commit: `546e5c8eda7db0cc3e0a1450d1935aa20d0197d5`.
 
 - Observed concurrency behavior: runs #25 (`47529137320`) and #26 (`47529156191`) were cancelled after the newer commit; run #27 (`47529265324`) is queued. This verifies superseded-run cancellation, not build success.
+
+
+## 2026-12-05 — ARM64 workflow run #27 interruption
+
+- Workflow run: [#27](https://github.com/Cutie-Cookie/Kitsune/actions/runs/47529265324), job ID `145702651809`, source commit `546e5c8eda7db0cc3e0a1450d1935aa20d0197d5`.
+- GitHub reports the run completed with conclusion `failure` at `2026-12-05T16:13:35Z`, approximately two hours after it started.
+- The raw job record reports the combined `Acquire sources, prebuild, compile and sign ARM64 APK` step as still `in_progress` with no `completed_at`; all following diagnostic/APK artifact steps remain `pending`.
+- The run has zero artifacts. Downloading job logs returns HTTP 404 `BlobNotFound`. The earlier long run #24 exhibits the same inconsistency: its combined build step remains `in_progress`, subsequent upload steps are `pending`, and logs are unavailable.
+- This evidence is consistent with an abrupt runner/job interruption while the combined step was active. It does not identify the active sub-stage, prove an OOM, or establish a compiler/source error. Do not claim any particular root cause without additional evidence.
+- No APK was produced; no signing or package/ABI verification ran to completion. The workflow's intended target remains exactly `arm64-v8a`.
+- Next diagnostic change should make source acquisition, prebuild, and compile/sign separate GitHub Actions steps, retaining the same pinned source, release configuration, secret handling, and ARM64-only invocation. Add resource telemetry (memory, swap, disk, and container usage) during compilation so a runner interruption can be distinguished from a normal build-command failure where logs remain available.
+- Do not simply rerun the unchanged combined step: runs #24 and #27 have the same missing-log/incomplete-step signature. Do not reduce release hardening or change ABI to work around this.
