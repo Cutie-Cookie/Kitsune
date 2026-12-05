@@ -174,3 +174,13 @@ The user confirmed on 2026-12-05 that all four repository secrets have been conf
 
 
 - Run #3 (`47458203646`) is using the marker-based hook suppression correction. Runner cleanup and Fedora image creation have succeeded; source acquisition/prebuild/ARM64 compile/sign is active. No artifact or signing verification is claimed yet.
+
+## D-019 — Permit Kitsune display names in inherited build validation
+
+**Decision:** Keep the user-facing `IRONFOX_NAME` values as `Kitsune` and `Kitsune Nightly`, and update the inherited `scripts/build-if.sh` validation allow-list to accept those names alongside `IronFox` and `IronFox Nightly`.
+
+**Reason:** The inherited validator was hard-coded to upstream branding and rejected the fork's intentional channel names after successful source acquisition and prebuild. `IRONFOX_NAME` is computed as a read-only value in `env_common.sh`, so overriding it in the workflow is not a safe workaround.
+
+**Scope:** Only the accepted display-name values and validation message change. Release channel checks, package IDs, build targets, source preparation, signing, and certificate verification remain intact.
+
+**Evidence:** Run #3 (`47458203646`, job `145476903781`) terminated at this validation with exit code 1. Correction: `7dc8d5a8091083a0cd1961954cfd1a4f62cad35f`. A new workflow trigger was committed as `4e1fe2ffdf23013d40ba74f5e9f51cd9728c5f4f`; build outcome remains pending.
