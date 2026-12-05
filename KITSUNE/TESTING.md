@@ -136,3 +136,17 @@ The current repository contains `.gitlab-ci.yml` but no `.github/workflows/` wor
 - Other ABI targets should only be built when explicitly requested.
 - The current project notebook estimates approximately 50 GB free disk per build variant. The available execution container has only 30 GB total disk, no Docker/Podman executable, and cannot resolve GitHub for source acquisition; it cannot run this build.
 - No GitHub Actions workflow or configured self-hosted runner is present in the repository. The secrets are configured but are not consumed yet. No build was attempted or claimed in this session.
+
+
+## First-party GitHub Actions ARM64 workflow
+
+Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
+
+- Triggers: pushes to `dev` that change non-documentation source/workflow files, or manual `workflow_dispatch` on `dev`.
+- Runner: `ubuntu-24.04`, with a six-hour job timeout. The workflow removes unused preinstalled toolchains, then requires at least 45 GiB free before building the Fedora 44 toolchain container. If the hosted runner cannot provide that space, it stops before downloading/building sources; a suitably provisioned larger/self-hosted runner will be needed.
+- Target: release Fenix APK, `arm64` / `arm64-v8a` only (`IRONFOX_RELEASE=1`). No ARMv7, x86_64, AAB, or multi-ABI bundle is built.
+- Signing: reads the four configured `KITSUNE_ANDROID_*` secrets, decodes the Base64 PKCS12 keystore inside the ephemeral container, creates mode-600 temporary password files, sets the inherited `IRONFOX_ANDROID_*` variables, and removes the temporary signing directory on exit. Secret values are never echoed or written to the workspace.
+- Validation: after signing, `apksigner verify` checks the APK and the workflow compares the signer SHA-256 certificate fingerprint to the recorded Kitsune release certificate before renaming/copying the APK and uploading it as a seven-day Actions artifact.
+- The workflow file was syntax-checked locally: YAML parsed and both host/container Bash scripts passed `bash -n`. This is not an execution/build test.
+- Workflow commit: `141422c6327c48d273ec0b23e0fcfb678730cbba`.
+- The GitHub connector can create/update repository files and inspect workflow runs, but it exposes no workflow-dispatch action. No run was visible for this commit when checked. Because API-created commits may not dispatch push workflows, manually start it from GitHub Actions if no run appears: select “Kitsune ARM64 Android build”, branch `dev`, then “Run workflow”.
