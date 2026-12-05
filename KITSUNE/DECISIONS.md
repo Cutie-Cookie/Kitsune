@@ -114,3 +114,24 @@ Impact: The private shortcut adaptive icon is overlaid under main, the release p
 **Implementation:** Preserve the uploaded RGBA PNG as a `drawable-nodpi` source asset and use a bitmap-backed layer-list at the original resource name, constrained to a 24dp square. The A-C overlay is applied by `prepare_ac()` after the pinned source is prepared.
 
 **Limits:** The source bitmap is retained at its original 1254×1254 dimensions and is scaled by Android's drawable system; it is not alpha-trimmed or resampled into density-specific PNGs. Confirm visual scale, tinting, and alpha behavior on Android 13 before release. No APK build or device test was performed for this change.
+
+
+## D-016 — Establish a permanent Kitsune Android release-signing identity
+
+**Decision:** Use one Kitsune-owned Android release-signing keystore for the Kitsune release family. The generated keystore is named `kitsune-release-signing.p12`, uses PKCS12, and contains the alias `kitsune-release`. The certificate uses RSA-4096 with SHA256withRSA and a 10,000-day validity period. PKCS12 uses one password for both keystore and private key.
+
+**Reason:** Android updates must be signed by a certificate compatible with the installed application. Replacing or losing this private key after distribution can prevent normal in-place updates.
+
+**Secret names reserved for a future GitHub Actions workflow:**
+- `KITSUNE_ANDROID_KEYSTORE_BASE64`
+- `KITSUNE_ANDROID_KEYSTORE_PASSWORD`
+- `KITSUNE_ANDROID_KEY_ALIAS`
+- `KITSUNE_ANDROID_KEY_PASSWORD`
+
+These names are documentation only; no GitHub repository secrets have been created. The repository currently has GitLab CI configuration and no `.github/workflows/` release workflow. GitHub Actions secret names will have no effect until a workflow consumes them.
+
+**Existing local/inherited signing interface:** `IRONFOX_ANDROID_KEYSTORE`, `IRONFOX_ANDROID_KEYSTORE_PASS_FILE`, `IRONFOX_ANDROID_KEYSTORE_KEY_ALIAS`, and `IRONFOX_ANDROID_KEYSTORE_KEY_PASS_FILE`. Keep the inherited variable names for compatibility, but supply Kitsune paths and the `kitsune-release` alias. The two password-file variables may point to separate one-line files containing the same PKCS12 password.
+
+**Security:** Never commit or document the keystore, its Base64 encoding, or password values. Keep multiple offline backups under the owner's control. The public certificate SHA-256 fingerprint is recorded in the work log for later identity checks: `DC:E4:9E:5A:0A:B9:64:3E:8C:71:E3:FB:7B:D8:C4:0E:CC:90:84:21:1B:55:D7:EC:86:3E:09:AB:B9:85:A5:38`.
+
+**Limits:** Keystore generation and Base64 round-trip were verified locally. No APK/AAB was signed, no signing integration was changed, and no release build was performed. Before CI signing, replace the inherited IronFox paths/alias in CI configuration with secure Kitsune paths and wire the reserved GitHub Actions secrets into a first-party workflow.
