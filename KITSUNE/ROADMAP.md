@@ -76,3 +76,10 @@ Priorities are ordered by dependencies, not by visual appeal.
 
 
 - Run #3 has passed runner disk reclamation and Fedora container image creation; the combined source acquisition, prebuild, ARM64 compilation, and signing step is active. No APK result yet.
+
+### ARM64 build recovery — 2026-12-05
+
+- Run #3 (`47458203646`) failed after source acquisition and prebuild because the inherited build validator only accepted upstream IronFox display names and rejected Kitsune's configured name. The earlier Git ownership diagnostic was non-terminal.
+- Corrected `scripts/build-if.sh` on `dev` in commit `7dc8d5a8091083a0cd1961954cfd1a4f62cad35f`, allowing the two Kitsune channel names without changing release channel, package ID, ABI selection, or signing checks.
+- Workflow trigger commit: `4e1fe2ffdf23013d40ba74f5e9f51cd9728c5f4f`.
+- Next: monitor the new run, diagnose any further failure, then inspect the downloaded APK's package ID, sole ABI, release certificate fingerprint, and SHA-256. No APK has yet been produced; no release should be published.
