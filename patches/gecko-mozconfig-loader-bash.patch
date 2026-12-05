@@ -1,0 +1,18 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Kitsune Project <noreply@kitsune.invalid>
+Date: Sat, 05 Dec 2026 00:00:00 +0000
+Subject: [PATCH] Gecko - Run mozconfig loader with Bash
+
+The mozconfig loader contains Bash-specific syntax (including arrays and
+pipefail), but its upstream shebang selects /bin/sh. On Fedora this can
+resolve to a POSIX shell that rejects the Bash options before the Gecko
+configuration is evaluated. Invoke the loader with Bash explicitly.
+
+---
+diff --git a/python/mozbuild/mozbuild/mozconfig_loader b/python/mozbuild/mozbuild/mozconfig_loader
+--- a/python/mozbuild/mozbuild/mozconfig_loader
++++ b/python/mozbuild/mozbuild/mozconfig_loader
+@@ -1 +1 @@
+-#!/bin/sh
++#!/bin/bash
+--
