@@ -151,3 +151,5 @@ The keystore and its Base64 representation are generated deliverables, not repos
 
 - Run #20 exposed that the pinned Gecko `mozconfig.py` has `env = sanitize_shell_env(os.environ)`; an earlier patch hunk incorrectly expected `env = dict(os.environ)`.
 - The patch now uses a minimal one-line hunk changing only the shell selection, plus the loader shebang. Source commit: `19d030e807923b96328978938afe1e4117e1df5a`.
+
+| `scripts/prebuild-if.sh` | Corrected the Gecko `mobile/android/moz.configure` vendor rewrite from inherited `IronFox OSS` to `Kitsune`, matching the project mozconfig and overlay configuration and preventing conflicting configure implications. |
