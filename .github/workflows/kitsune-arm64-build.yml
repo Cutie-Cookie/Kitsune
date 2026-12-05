@@ -121,7 +121,9 @@ jobs:
           }
           trap cleanup_build_inputs EXIT
 
-          docker run --rm \
+          # Keep the hosted runner alive if the Gecko build spikes in memory.
+          # ubuntu-24.04 provides 16 GiB RAM; reserve 2 GiB for the runner/Docker host.
+          docker run --name kitsune-arm64-build --memory=14g --memory-swap=14g \
             --user "$(id -u):$(id -g)" \
             --volume "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" \
             --volume "$signing_dir:$signing_dir:ro" \
@@ -192,14 +194,39 @@ jobs:
               mkdir -p "$IRONFOX_OUTPUTS_APK"
               cp "$IRONFOX_OUTPUTS_ARM64" "$IRONFOX_OUTPUTS_APK/Kitsune-$IRONFOX_VERSION-arm64-v8a.apk"
               sha256sum "$IRONFOX_OUTPUTS_APK/Kitsune-$IRONFOX_VERSION-arm64-v8a.apk"
-            ' |& tee "$GITHUB_WORKSPACE/build/kitsune-build.log"
+            ' > >(tee -a "$GITHUB_WORKSPACE/build/kitsune-build.log") 2>&1 &
+          docker_pid=$!
+
+          # Record host and container resource use once per minute. A container
+          # memory-limit failure should leave the runner alive to upload diagnostics.
+          while kill -0 "$docker_pid" 2>/dev/null; do
+            {
+              printf '[%s] Host resources\\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+              free -h
+              df -h "$GITHUB_WORKSPACE"
+              docker stats --no-stream kitsune-arm64-build || true
+            } >> "$GITHUB_WORKSPACE/build/kitsune-resource.log" 2>&1
+            sleep 60
+          done
+
+          if wait "$docker_pid"; then
+            build_status=0
+          else
+            build_status="$?"
+          fi
+          docker inspect kitsune-arm64-build --format 'ContainerExitCode={{.State.ExitCode}} OOMKilled={{.State.OOMKilled}} Error={{.State.Error}}' \
+            >> "$GITHUB_WORKSPACE/build/kitsune-resource.log" 2>&1 || true
+          docker rm kitsune-arm64-build >/dev/null 2>&1 || true
+          exit "$build_status"
 
       - name: Upload build diagnostics on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: Kitsune-arm64-build-log
-          path: build/kitsune-build.log
+          path: |
+            build/kitsune-build.log
+            build/kitsune-resource.log
           if-no-files-found: ignore
           retention-days: 3
 
