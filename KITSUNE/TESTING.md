@@ -282,3 +282,11 @@ Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
 - Added and registered `patches/gecko-mozconfig-loader-bash.patch` in `scripts/patches.yaml`. The existing Gecko patch validation/application flow applies this one-line shebang correction to the pinned source.
 - Commits: `a62a892449b360875bee9d100159e92223a73807`, `4d9a2f0a177e1d16b1c2242a7856d8c061687e09`. New run after registry commit is pending runtime validation. No APK produced by runs #16 or #17.
 - Next required checks: patch validation/application, successful mozconfig evaluation, Gecko compile, Fenix APK packaging, exact package/ABI verification, `apksigner` certificate fingerprint, and artifact upload.
+
+
+## 2026-12-05 — Gecko mozconfig caller correction
+
+- Runs #18 (`47510774078`) and #19 (`47510781045`) both reached Gecko configuration and failed with `mozconfig_loader: 4: set: Illegal option -o pipefail`.
+- Run #19's log confirms the registered shebang patch was applied. Further source inspection identified why it did not resolve the failure: `python/mozbuild/mozbuild/mozconfig.py` explicitly invokes the loader using `sh`, bypassing the shebang.
+- Updated `patches/gecko-mozconfig-loader-bash.patch` in source commit `ac17ac8c5b6fa00db0dc0ec60fbe5dca673d54ab` to make the Python caller select Bash on non-Windows platforms and preserve the existing `sh` path for Windows/MSYS; the shebang correction remains.
+- The new Actions run must confirm patch application and successful mozconfig evaluation before continuing to GeckoView compilation, Fenix packaging, ABI/package checks, signature verification, and artifact upload. No APK is available yet.
