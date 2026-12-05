@@ -580,3 +580,22 @@ Inspected on `dev` without modifying source files:
 - Workflow commit applied; push-triggered run expected for `a545559eae81b0077dd05d1859318c074b54ccfc`. Runtime validation is pending.
 - Run `47500166734` did not acquire sources or produce an APK. No compilation or signing was reached.
 - Risk: verify the container UID/GID can write the workspace and that any tools invoked during source/prebuild stages do not require root. Do not claim success until the next run passes environment setup and subsequent stages.
+
+
+## 2026-12-05 — Diagnose Safe Browsing key propagation and correct CI secret mounting
+
+### Failed run evidence
+- Run #10: `47500528561`, job `145613302448`, source commit `a545559eae81b0077dd05d1859318c074b54ccfc`.
+- Runner disk cleanup, Fedora toolchain image build, source acquisition, and prebuild all completed. The build then failed in inherited environment validation because `IRONFOX_SB_GAPI_KEY_FILE` was not resolving to an existing file.
+- The previous workflow created the secret files inside the container shell and exported their paths there. Although the key secret was present in the Actions step environment, the build's later environment initialization did not see a valid key-file path. No Gecko compilation, APK signing, or artifact upload was completed.
+- Inspected the failed job log, `.github/workflows/kitsune-arm64-build.yml`, `scripts/env.sh`, `scripts/env_common.sh`, and `scripts/build-if.sh`. The failing validator requires the Safe Browsing path to exist when the Gecko build environment initializes.
+
+### Correction on dev
+- Commit `093690061045079eda61b96083e049e5ad7a8913` — `fix: mount CI secrets as explicit read-only files`.
+- The Actions host step now creates the temporary signing directory under `/tmp`, writes the PKCS12 keystore, passwords, and Safe Browsing key there with restrictive permissions, and mounts that directory read-only into Docker.
+- Docker now receives the exact `IRONFOX_SB_GAPI_KEY_FILE` path directly at container creation, alongside the signing file paths and alias. This removes reliance on a later shell export for the Safe Browsing key and keeps secret contents out of command arguments and Git.
+- The host EXIT trap removes the temporary secret directory and restores workspace ownership. ARM64-only build, pinned source, Safe Browsing enforcement, certificate fingerprint verification, and artifact-only upload remain in place.
+
+### Validation and current status
+- Read back the committed workflow and confirmed the temporary secret directory is mounted read-only and the Safe Browsing file path is passed explicitly.
+- Run #10 produced no APK or artifact. The new run must be monitored to verify environment validation, compilation, signing, fingerprint comparison, and artifact upload. No success is claimed yet.
