@@ -1,14 +1,27 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Kitsune Project <noreply@kitsune.invalid>
 Date: Sat, 05 Dec 2026 00:00:00 +0000
-Subject: [PATCH] Gecko - Run mozconfig loader with Bash
+Subject: [PATCH] Gecko - Invoke mozconfig loader with Bash
 
-The mozconfig loader contains Bash-specific syntax (including arrays and
-pipefail), but its upstream shebang selects /bin/sh. On Fedora this can
-resolve to a POSIX shell that rejects the Bash options before the Gecko
-configuration is evaluated. Invoke the loader with Bash explicitly.
+The mozconfig loader uses Bash-specific syntax (including pipefail), but
+the Python caller explicitly launches it through "sh", bypassing its
+shebang. Select Bash on non-Windows platforms while retaining the existing
+MSYS sh.exe behavior on Windows. Also mark the loader itself for Bash when
+executed directly.
 
 ---
+diff --git a/python/mozbuild/mozbuild/mozconfig.py b/python/mozbuild/mozbuild/mozconfig.py
+--- a/python/mozbuild/mozbuild/mozconfig.py
++++ b/python/mozbuild/mozbuild/mozconfig.py
+@@ -130,7 +130,7 @@
+         # Since mozconfig_loader is a shell script, running it "normally"
+         # actually leads to two shell executions on Windows. Avoid this by
+         # directly calling sh mozconfig_loader.
+-        shell = "sh"
++        shell = "bash" if sys.platform != "win32" else "sh"
+         env = dict(os.environ)
+         env["PYTHONIOENCODING"] = "utf-8"
+ 
 diff --git a/python/mozbuild/mozbuild/mozconfig_loader b/python/mozbuild/mozbuild/mozconfig_loader
 --- a/python/mozbuild/mozbuild/mozconfig_loader
 +++ b/python/mozbuild/mozbuild/mozconfig_loader
