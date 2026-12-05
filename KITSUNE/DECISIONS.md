@@ -157,3 +157,10 @@ The user confirmed on 2026-12-05 that all four repository secrets have been conf
 **Runner constraints:** Use `ubuntu-24.04`, clean unused hosted-runner software, and fail before source acquisition unless at least 45 GiB free disk remains. The job timeout is six hours. Only the `arm64-v8a` ABI is built.
 
 **Validation status:** Workflow YAML parsed; host and container Bash blocks passed `bash -n`. The workflow has not run; no APK exists from this workflow. The GitHub connector has no dispatch action, and no run was visible after the workflow commit. Manual dispatch may be required.
+
+
+### D-018 implementation follow-up — CI environment initialization
+
+- The workflow must export `IRONFOX_CI=1` inside the Fedora container before any inherited script sources `env.sh`. Without it, `env_common.sh` defaults to local-contributor mode and attempts to configure a pre-commit hook during source acquisition.
+- This flag selects the inherited CI behavior and prevents contributor-only hook setup. It does not skip source acquisition, prebuild, compilation, APK signing, or certificate verification.
+- The omission caused run #1 (`47456694444`) to fail before prebuild. Corrected in commit `37e808f47ee46fcc78963b60c84cbef4f678f9fa`; run #2 (`47457811599`) is in progress. No build success is claimed yet.
