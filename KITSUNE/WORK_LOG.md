@@ -720,3 +720,21 @@ Inspected on `dev` without modifying source files:
 - Added Google's documented Google Cloud Storage mirror of Maven Central ahead of `mavenCentral()` in both GmsCore buildscript and subproject repositories, retaining the original Maven Central and Google repositories as fallbacks. Reference: https://storage-download.googleapis.com/maven-central/index.html (mirror availability is not guaranteed; it is a third-party mirror, not an official Google product).
 - Source commit: `881922407e9ee3efce02fc760d6c6bdb4b1e8b8b` — `fix: add Maven Central mirror for microG build`.
 - Validation so far: inspected the full failing Gradle resolution output, exact pinned GmsCore buildscript repository declarations, and current localize-maven patch. Patch application and mirror resolution must be confirmed by the next Actions run. No dependency was removed, no feature was disabled, and no signing checks were reached.
+
+
+## 2026-12-05 — Correct malformed microG Maven mirror patch
+
+### Run #23 diagnosis
+- ARM64 Actions run `47516214365`, job `145662228652`, source commit `881922407e9ee3efce02fc760d6c6bdb4b1e8b8b`, failed during prebuild patch validation at `patches/microg-localize-maven.patch`: `/usr/bin/patch: **** malformed patch at line 13`.
+- The run had passed source acquisition, Gecko configuration, and Fenix preparation. It failed before microG Gradle dependency resolution; therefore the Maven mirror had not yet been tested. No APK was compiled, signed, or uploaded.
+- Read the notebook README and RULES, inspected the failed job log, fetched the current patch, and fetched the exact pinned GmsCore `build.gradle` at `f686900c68aa84d1605b52304f6615f3593c6f50`.
+
+### Correction on dev
+- Updated `patches/microg-localize-maven.patch` in commit `05a053ae4f76b4bf07379941bb559a40b8a47efc`.
+- Both hunks add two lines; corrected unified-diff counts from `+6,7` to `+6,8`, and adjusted the second hunk's new-side start from line 122 to 123 to account for the first insertion.
+- Kept `mavenLocal()`, the Google Cloud Storage Maven Central mirror, `mavenCentral()`, and `google()` in their existing intended order. No dependency, feature, Gecko code, or security/privacy setting was removed or weakened.
+
+### Validation and status
+- Static context comparison: the first hunk matches the pinned GmsCore `buildscript.repositories` block; the second matches `subprojects.repositories`. Hunk counts now match the two inserted lines per hunk.
+- Updated `KITSUNE/README.md`, `FILE_MAP.md`, `TESTING.md`, and this work log on `kitsune/plan`.
+- A new dev push should trigger ARM64 run #24. That run must prove patch application, Maven mirror resolution, full compile/package, APK ABI/package checks, PKCS12 signing fingerprint, and artifact upload. No APK success is claimed.
