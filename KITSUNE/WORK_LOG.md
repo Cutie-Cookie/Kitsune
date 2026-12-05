@@ -767,3 +767,9 @@ Inspected on `dev` without modifying source files:
 - ABI scope remains unchanged: workflow invokes only `./scripts/build.sh arm64`; this maps to Android `arm64-v8a`, and the Fenix configuration disables universal APK generation. The new APK check enforces the same one-ABI rule on the produced file.
 - Static review performed on the updated workflow text. No hosted-runner execution result was available yet; YAML/action execution, cache hit behavior, build, APK ABI inspection, signing fingerprint, and artifact upload remain pending. No APK success is claimed.
 - Risks/next steps: observe run #26; if it fails, use the retained diagnostic artifact. GHCR builder-image caching and sccache remain deferred until the current workflow changes are validated. No Gecko, security hardening, release flags, signing configuration, or ABI selection was changed.
+
+
+### Superseded-run protection
+
+- Changed workflow concurrency to `cancel-in-progress: true` in source commit `546e5c8eda7db0cc3e0a1450d1935aa20d0197d5`. A newer push/manual run in the same ARM64 concurrency group now supersedes stale running/pending work rather than allowing expensive builds of older commits to continue.
+- At the time of this note, runs #25 (`47529137320`, commit `74c01c1f9e9a40567295485bf660f735661dc9eb`) and #26 (`47529156191`, commit `bdf4c70d03ac746493106077493f0ee2c9529019`) were still reported in progress/pending by the API. The next run triggered by the concurrency-policy commit should supersede them; verify actual cancellation and the latest run state before claiming it.
