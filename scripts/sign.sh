@@ -82,6 +82,7 @@ function sign_apk() {
   echo_red_text "Signing APK: '${unsigned_apk}' (Output: '${signed_apk}')..."
   "${IRONFOX_APKSIGNER}" sign \
     --ks="${IRONFOX_ANDROID_KEYSTORE}" \
+    --ks-type='PKCS12' \
     --ks-pass="file:/${IRONFOX_ANDROID_KEYSTORE_PASS_FILE}" \
     --ks-key-alias="${IRONFOX_ANDROID_KEYSTORE_KEY_ALIAS}" \
     --key-pass="file:/${IRONFOX_ANDROID_KEYSTORE_KEY_PASS_FILE}" \
