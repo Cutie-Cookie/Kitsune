@@ -422,3 +422,27 @@ Inspected on `dev` without modifying source files:
 - Run URL: https://github.com/Cutie-Cookie/Kitsune/actions/runs/47457811599
 - At the time of this documentation update, run #2 was active. Runner disk reclamation was in progress; Fedora image build, source acquisition, prebuild, compilation/signing, and artifact upload were pending.
 - No APK from run #2 is yet confirmed. Continue monitoring and inspect all artifact identity/signature details before providing it.
+
+
+## 2026-12-05 — Correct CI initialization strategy for GitHub Actions
+
+### Second-run result
+
+- Run #2: `47457811599`, job `145475598164`, failed immediately after entering the container build step.
+- Exact error: `ERROR: Missing CI type! Please set 'IRONFOX_CI_TYPE'.`
+- Cause: setting `IRONFOX_CI=1` activates `setup_ci()` in `scripts/env.sh`. The pinned inherited implementation only accepts `IRONFOX_CI_TYPE=gitlab` and expects GitLab-specific variables such as `CI_COMMIT_REF_NAME` and `CI_PROJECT_PATH`. Faking a GitLab environment for GitHub Actions would be incorrect and could activate unrelated CI assumptions.
+
+### Corrective change
+
+- Removed `export IRONFOX_CI=1` from the GitHub Actions container script.
+- Before `get_sources.sh`, the workflow now creates the standard build marker:
+  `mkdir -p build && touch build/set-hook`.
+- Verified the two hook-install call sites in `scripts/get_sources-if.sh` explicitly skip installation when `${IRONFOX_BUILD}/set-hook` exists. This avoids contributor-only hook setup while leaving `IRONFOX_CI` at its normal local default, preserving Git functionality and avoiding GitLab-only setup.
+- Updated `.github/workflows/kitsune-arm64-build.yml` in commit `ca349b5f045167c4da01f81a9c2ef132095f9203`.
+
+### Third run
+
+- Run #3: `47458203646`; job `145476903781`.
+- URL: https://github.com/Cutie-Cookie/Kitsune/actions/runs/47458203646
+- Last checked: job active; checkout completed and runner disk reclamation was in progress. Fedora image build and the source/prebuild/compile/sign step were pending.
+- No APK exists yet. Continue monitoring and diagnose any new failure before retrying.
