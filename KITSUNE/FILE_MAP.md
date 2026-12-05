@@ -130,3 +130,6 @@ The keystore and its Base64 representation are generated deliverables, not repos
 
 
 - Updated `.github/workflows/kitsune-arm64-build.yml` in commit `4e4f779fd949c11c409943eb03020cc2ec511d0d` to pass `IRONFOX_ROOT=/app` into the Docker container, ensuring inherited build scripts use the bind-mounted workspace path rather than a runner-host path.
+
+
+- Updated `.github/workflows/kitsune-arm64-build.yml` in commit `3198fb5f3923c2b32d42cc115895ad97b734af8a` to explicitly set `IRONFOX_BUILD=/app/build` inside Docker, alongside `IRONFOX_ROOT=/app`.
