@@ -167,3 +167,13 @@ Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
 - Corrective source commit: `37e808f47ee46fcc78963b60c84cbef4f678f9fa`.
 - Run #2: https://github.com/Cutie-Cookie/Kitsune/actions/runs/47457811599 (job `145475598164`).
 - Last checked: run #2 in progress at runner disk reclamation. No source acquisition/prebuild/compilation/signing result or APK artifact is yet available.
+
+
+## 2026-12-05 — GitHub Actions CI-mode compatibility correction
+
+- Run #2 (`47457811599`) failed with `ERROR: Missing CI type! Please set 'IRONFOX_CI_TYPE'.`
+- Inspection showed `scripts/env.sh` only supports `IRONFOX_CI_TYPE=gitlab`; setting `IRONFOX_CI=1` is therefore not valid for this GitHub Actions workflow.
+- Replaced that approach with the existing `build/set-hook` marker before source acquisition. The upstream hook-install call sites explicitly check this marker, so contributor-only hook setup is skipped without entering the GitLab-only CI initializer.
+- Workflow correction commit: `ca349b5f045167c4da01f81a9c2ef132095f9203`.
+- Run #3: https://github.com/Cutie-Cookie/Kitsune/actions/runs/47458203646; job `145476903781`. Last checked: disk reclamation in progress.
+- Build, signing, and artifact upload remain unverified.
