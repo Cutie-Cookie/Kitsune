@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Kitsune private-browsing notification glyph.
+
+  Android tints small notification icons using the drawable's alpha mask.
+  Keep the supplied artwork as a transparent RGBA bitmap and constrain it
+  to the standard 24dp notification-icon canvas.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="24dp"
+        android:height="24dp">
+        <bitmap
+            android:src="@drawable/kitsune_private_notification_source"
+            android:gravity="fill" />
+    </item>
+</layer-list>
