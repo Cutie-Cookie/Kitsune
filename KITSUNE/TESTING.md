@@ -222,3 +222,10 @@ Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
 - Run `47499144995` / job `145608970097` failed before source acquisition because environment setup tried to create `/home/runner/work/Kitsune/Kitsune/build`.
 - Workflow commit `3198fb5f3923c2b32d42cc115895ad97b734af8a` now passes `IRONFOX_BUILD=/app/build` as well as `IRONFOX_ROOT=/app` to Docker. This addresses the exact directory variable named by the error.
 - Runtime validation pending. Do not mark successful until the next run passes environment setup and reaches source acquisition.
+
+
+### Canonical-path Docker mount correction — 2026-12-05
+
+- Run `47499772804` failed before source acquisition because the container could not access the runner-absolute checkout path used by the inherited environment bootstrap. Mapping the checkout only to `/app` was insufficient; explicitly passing root/build variables also did not correct the observed path.
+- Workflow commit `0893e5cb452a4947158c02ac943a20243085ff51` mounts the workspace at `$GITHUB_WORKSPACE` inside the container and uses that same path for the working directory, `IRONFOX_ROOT`, and `IRONFOX_BUILD`.
+- Runtime validation is pending. Confirm the next run passes environment setup before treating this correction as effective. No APK was produced by run `47499772804`.
