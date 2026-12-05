@@ -773,3 +773,5 @@ Inspected on `dev` without modifying source files:
 
 - Changed workflow concurrency to `cancel-in-progress: true` in source commit `546e5c8eda7db0cc3e0a1450d1935aa20d0197d5`. A newer push/manual run in the same ARM64 concurrency group now supersedes stale running/pending work rather than allowing expensive builds of older commits to continue.
 - At the time of this note, runs #25 (`47529137320`, commit `74c01c1f9e9a40567295485bf660f735661dc9eb`) and #26 (`47529156191`, commit `bdf4c70d03ac746493106077493f0ee2c9529019`) were still reported in progress/pending by the API. The next run triggered by the concurrency-policy commit should supersede them; verify actual cancellation and the latest run state before claiming it.
+
+- Follow-up observation: the concurrency-policy push successfully cancelled stale runs #25 (`47529137320`) and #26 (`47529156191`). Latest run #27 (`47529265324`, source `546e5c8eda7db0cc3e0a1450d1935aa20d0197d5`) is queued. This confirms superseded-run protection is active; build execution remains pending.
