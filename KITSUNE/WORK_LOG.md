@@ -817,3 +817,39 @@ Inspected on `dev` without modifying source files:
 - Run #28 (`47546840556`) was triggered by the intermediate workflow commit; run #29 (`47546861904`) was triggered by the corrected workflow commit and is the intended validation run. The newer run supersedes the intermediate one under the workflow's concurrency policy.
 - Static inspection confirms the only build command remains `./scripts/build.sh arm64`; no ARMv7, x86_64, universal APK, or bundle target was added. Signing, Safe Browsing, release settings, Gecko hardening, and package IDs were not changed.
 - No APK, successful compilation, signature verification, or successful artifact upload is claimed. Next: inspect run #29's stage status, resource log, build log, and any uploaded artifact. If it fails, use the new telemetry to distinguish container OOM from a runner/infrastructure interruption before changing build settings.
+
+
+## 2026-12-05 — Research: split builds and reduce ARM64 CI time
+
+### Notebook and source state
+- Read `KITSUNE/README.md`, `KITSUNE/RULES.md`, `KITSUNE/ARCHITECTURE.md`, `KITSUNE/DECISIONS.md`, `KITSUNE/TESTING.md`, and `KITSUNE/ROADMAP.md`.
+- Source branch was `dev` at `c1bf51003ea52094c64ed42b016072fefbc4b3d4`.
+- Run #29 (`47546861904`), job `145757398935`, was still in progress at the last check. Checkout, disk cleanup, cache action, and Fedora image build had passed; the combined build step remained in progress.
+- No source branch changes were made during this research to avoid cancelling the active run under `cancel-in-progress`.
+
+### Upstream IronFox investigation
+Inspected the public `ironfox-oss/IronFox` mirror at `main`: `.gitlab-ci.yml`, `Containerfile`, `scripts/ci-build.sh`, `scripts/build-if.sh`, source/prebuild scripts, artifact upload/download helpers, and `scripts/env_common.sh`.
+
+- IronFox runs a lightweight lint job, builds/publishes its Fedora image only when Containerfile/CI changes, then reuses the image in build jobs.
+- Its CI separates GeckoView and Fenix. GeckoView uses a parallel architecture matrix with a two-hour job timeout; Fenix has a three-hour timeout and consumes GeckoView AAR artifacts.
+- This split is coupled to Fenix's multi-ABI bundle: the Fenix job targets `bundle` and downloads AARs for ARM64, ARM, and x86_64. It is not directly suitable for Kitsune's one-ABI APK.
+- Kitsune's `scripts/build-if.sh` supports a `geckoview` project target, but external GeckoView AAR consumption is wired into the fat-AAR/bundle path. A normal `arm64` Fenix build includes GeckoView in its dependency graph. A safe one-ABI job split requires a new, tested build-script handoff. Setting `bundle` would violate the ARM64-only requirement.
+- GitHub-hosted jobs use fresh VMs. Separate jobs do not share prepared sources/object files without explicit artifact/cache transfer. Do not transfer the full prepared Gecko source tree until size and time are measured.
+- Upstream GitLab caches Cargo registry/index/git and Gradle dependency caches.
+
+### Critical cache path mismatch
+- Current workflow caches `build/home/.gradle`.
+- Current `scripts/env_common.sh` defaults: `IRONFOX_GRADLE_HOME=build/.gradle`, `IRONFOX_GRADLE_CACHE=build/gradle/cache`, `IRONFOX_MAVEN_LOCAL=build/.m2/repository`, and `IRONFOX_CARGO_HOME=build/.cargo`.
+- The build explicitly passes `-Dgradle.user.home=build/.gradle`; therefore the current cache path misses the configured Gradle user-home dependency cache.
+- Fix after run #29 ends. Do not push a new source commit while the run is active because the workflow cancels superseded runs.
+
+### Other optimization research
+- Mozilla documents sccache via `ac_add_options --with-ccache=sccache`; warm-cache gains can be substantial, while the first build is slower. Current Kitsune `configs/mozconfigs/build.mozconfig` explicitly disables ccache. Any experiment must use a pinned version, preserve release optimization/hardening, keep Cargo incremental disabled, and measure C/C++ and Rust hits separately.
+- sccache has a GitHub Actions cache backend. Default GitHub cache storage is 10 GB/repository with seven-day inactivity eviction; additional storage can incur charges. Never cache secrets.
+- Current workflow rebuilds the Fedora image each run. Upstream's build-on-change pattern suggests a GHCR image pinned by immutable digest and refreshed intentionally for security updates.
+- GitHub public-repository standard Ubuntu runners are documented as 4 vCPU / 16 GB RAM / 14 GB SSD and free/unlimited for public repositories. Larger runners provide 8 vCPU / 32 GB and 16 vCPU / 64 GB options but are billed even for public repositories and require an eligible plan.
+
+### Actions and validation
+- Updated `KITSUNE/ARCHITECTURE.md`, `KITSUNE/TESTING.md`, `KITSUNE/DECISIONS.md`, and `KITSUNE/ROADMAP.md` on `kitsune/plan`.
+- No source workflow modifications, cache fix, sccache integration, builder-image migration, or multi-job split was applied during this research pass.
+- No APK build success is claimed. Next: let run #29 finish, correct the Gradle/Cargo cache paths, pin the builder image, and then prototype sccache. Revisit a single-ABI GeckoView AAR handoff only as a separately validated source/build-script change.
