@@ -53,6 +53,16 @@ jobs:
             exit 1
           fi
 
+      # Gradle's user home is inside build/home, shared with the build container.
+      # This workflow runs only on the trusted dev branch (push or manual dispatch).
+      - name: Restore Gradle dependency cache
+        uses: actions/cache@v4
+        with:
+          path: build/home/.gradle
+          key: kitsune-gradle-v1-${{ runner.os }}-arm64-${{ hashFiles('scripts/versions.sh', '**/*.gradle', '**/*.gradle.kts', '**/gradle-wrapper.properties', '**/libs.versions.toml') }}
+          restore-keys: |
+            kitsune-gradle-v1-${{ runner.os }}-arm64-
+
       - name: Build Fedora toolchain image
         run: docker build --pull -f Containerfile -t kitsune-builder:ci .
 
@@ -140,15 +150,39 @@ jobs:
               export IRONFOX_RELEASE=1
               export IRONFOX_SIGN_SKIP_ADB=1
 
-              ./scripts/get_sources.sh
-              ./scripts/prebuild.sh
-              ./scripts/build.sh arm64
+              run_stage() {
+                local label="$1"
+                shift
+                local started_at="$SECONDS"
+                printf '::group::%s\\n' "$label"
+                printf '[%s] START %s\\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$label"
+                if "$@"; then
+                  printf '[%s] PASS %s (%ss)\\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$label" "$((SECONDS - started_at))"
+                else
+                  local status="$?"
+                  printf '[%s] FAIL %s (exit %s, after %ss)\\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$label" "$status" "$((SECONDS - started_at))"
+                  printf '::endgroup::\\n'
+                  return "$status"
+                fi
+                printf '::endgroup::\\n'
+              }
+
+              run_stage "Acquire pinned sources" ./scripts/get_sources.sh
+              run_stage "Prepare patched source tree" ./scripts/prebuild.sh
+              run_stage "Compile and sign arm64-v8a" ./scripts/build.sh arm64
 
               source ./scripts/env.sh
               test -s "$IRONFOX_OUTPUTS_ARM64"
               "$IRONFOX_APKSIGNER" verify --verbose --print-certs "$IRONFOX_OUTPUTS_ARM64"
 
-              actual_fingerprint="$("$IRONFOX_APKSIGNER" verify --print-certs "$IRONFOX_OUTPUTS_ARM64" | awk -F": " "/Signer #1 certificate SHA-256 digest/ { print tolower(\$2); exit }")"
+              mapfile -t packaged_abis < <(unzip -Z1 "$IRONFOX_OUTPUTS_ARM64" | awk -F/ '$1 == "lib" && NF >= 3 { print $2 }' | sort -u)
+              if [[ "${#packaged_abis[@]}" -ne 1 || "${packaged_abis[0]}" != "arm64-v8a" ]]; then
+                printf 'ERROR: Expected only arm64-v8a native libraries; found: %s\\n' "${packaged_abis[*]:-(none)}" >&2
+                exit 1
+              fi
+              echo "Verified APK native ABI set: arm64-v8a"
+
+              actual_fingerprint="$("$IRONFOX_APKSIGNER" verify --print-certs "$IRONFOX_OUTPUTS_ARM64" | awk -F": " "/Signer #1 certificate SHA-256 digest/ { print tolower(\\$2); exit }")"
               expected_fingerprint="dce49e5a0ab9643e8c71e3fb7bd8c40ecc9084211b55d7ec863e09abb985a538"
               if [[ "$actual_fingerprint" != "$expected_fingerprint" ]]; then
                 echo "ERROR: APK signing certificate fingerprint does not match the Kitsune release key." >&2
@@ -158,7 +192,16 @@ jobs:
               mkdir -p "$IRONFOX_OUTPUTS_APK"
               cp "$IRONFOX_OUTPUTS_ARM64" "$IRONFOX_OUTPUTS_APK/Kitsune-$IRONFOX_VERSION-arm64-v8a.apk"
               sha256sum "$IRONFOX_OUTPUTS_APK/Kitsune-$IRONFOX_VERSION-arm64-v8a.apk"
-            '
+            ' |& tee "$GITHUB_WORKSPACE/build/kitsune-build.log"
+
+      - name: Upload build diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kitsune-arm64-build-log
+          path: build/kitsune-build.log
+          if-no-files-found: ignore
+          retention-days: 3
 
       - name: Upload signed ARM64 APK
         uses: actions/upload-artifact@v4
