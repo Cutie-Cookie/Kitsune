@@ -171,3 +171,6 @@ The user confirmed on 2026-12-05 that all four repository secrets have been conf
 - Do not set `IRONFOX_CI=1` in the GitHub Actions workflow: the pinned inherited `scripts/env.sh` accepts only `IRONFOX_CI_TYPE=gitlab` and requires GitLab environment variables.
 - Instead, the workflow creates `build/set-hook` before source acquisition. Both inherited hook-install call sites check this marker, allowing the one-shot CI checkout to skip contributor hook installation without activating GitLab-specific CI setup.
 - Run #2 (`47457811599`) failed on the missing CI type. Corrected in workflow commit `ca349b5f045167c4da01f81a9c2ef132095f9203`; run #3 (`47458203646`) is active.
+
+
+- Run #3 (`47458203646`) is using the marker-based hook suppression correction. Runner cleanup and Fedora image creation have succeeded; source acquisition/prebuild/ARM64 compile/sign is active. No artifact or signing verification is claimed yet.
