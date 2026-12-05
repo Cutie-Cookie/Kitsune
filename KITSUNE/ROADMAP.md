@@ -43,9 +43,10 @@ Priorities are ordered by dependencies, not by visual appeal.
 
 - A Kitsune PKCS12 release keystore has been generated outside Git and locally verified. It is not yet backed up by the owner or installed in any CI environment.
 - The user confirmed all four GitHub Actions secrets have been configured. The keystore is PKCS12, not JKS.
-- The repository still has no GitHub Actions workflow. The inherited `env_ci.sh` contains IronFox-specific paths/alias, and `ci-build.sh` rejects Fenix builds outside the upstream official repository.
+- A first-party `.github/workflows/kitsune-arm64-build.yml` workflow now exists on `dev`; it bypasses the upstream GitLab-only CI wrapper and runs the normal source/prebuild/build scripts inside the existing Fedora container. It targets a signed release APK for ARM64 only and verifies the release certificate fingerprint.
+- The workflow requires at least 45 GiB free on its Ubuntu hosted runner after cleanup. No run was visible immediately after the workflow file was committed; manual `workflow_dispatch` may be required.
 - The APK signing command now explicitly selects PKCS12 in `scripts/sign.sh` (commit `2f76e36eb7ab490a5f29cf94db10152f4c8b5977`); it still needs a signed-artifact test.
-- Next: implement a first-party GitHub Actions build/sign workflow, explicitly target `arm64` / `arm64-v8a`, securely materialize the PKCS12 keystore and password files, and validate a signed test APK. Do not distribute signed builds until the certificate fingerprint and update-signing continuity are verified.
+- Next: start the new workflow from GitHub Actions if it was not auto-triggered, then resolve any runner/source/prebuild/build/signing failures and inspect the produced artifact. The workflow has not yet completed a build. Do not distribute signed builds until the certificate fingerprint and update-signing continuity are verified.
 
 
 ### ARM64 build target — 2026-12-05
