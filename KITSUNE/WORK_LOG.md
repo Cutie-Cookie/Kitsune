@@ -338,3 +338,38 @@ Inspected on `dev` without modifying source files:
 - Changed `scripts/sign.sh` to pass `--ks-type='PKCS12'` to `apksigner` when signing APKs, avoiding reliance on the Java security provider's default keystore type for the generated `.p12` file.
 - Read the committed file back and confirmed the argument appears between `--ks` and password arguments.
 - No shellcheck, actual apksigner invocation, signed test APK, Bundletool test, or full application build was possible in this execution environment. The change is source-inspected but not runtime-validated.
+
+
+## 2026-12-05 — First-party GitHub Actions ARM64 build workflow
+
+### Starting state
+
+- Repository: `Cutie-Cookie/Kitsune`.
+- Source branch `dev` before workflow commit: `2f76e36eb7ab490a5f29cf94db10152f4c8b5977`.
+- Planning branch before documentation: `d3f752ddf4b38bcb2bde662cb80d3b243b95e2de`.
+- Notebook read first: `KITSUNE/README.md`, `KITSUNE/RULES.md`, and relevant decisions/testing/roadmap/work log.
+
+### Source change
+
+- Commit `141422c6327c48d273ec0b23e0fcfb678730cbba` on `dev`: `ci: add signed Kitsune ARM64 GitHub Actions build`.
+- Added `.github/workflows/kitsune-arm64-build.yml`.
+- Workflow triggers on relevant pushes to `dev` and supports manual `workflow_dispatch`.
+- It uses `ubuntu-24.04`, removes unused preinstalled packages, and checks for at least 45 GiB free disk before doing any expensive work. The job timeout is six hours.
+- It builds the existing `Containerfile` and runs the standard `get_sources.sh`, `prebuild.sh`, and `build.sh arm64` lifecycle inside the Fedora container. It deliberately bypasses the inherited `ci-build.sh` GitLab/official-repository restriction.
+- It sets `IRONFOX_RELEASE=1` to produce the stable Kitsune package identity and uses only `arm64` / `arm64-v8a`.
+- It reads the configured GitHub secrets, materializes the PKCS12 keystore and password files only inside a temporary container directory with restrictive permissions, and removes that directory on exit.
+- It verifies the APK signature and compares the signer certificate SHA-256 fingerprint with the recorded Kitsune release certificate before uploading the APK as a seven-day Actions artifact. No key/password is logged or included in an artifact.
+
+### Validation and run status
+
+- Read the committed workflow back from `dev`.
+- Parsed its YAML locally and passed both the host build-step and nested container Bash scripts through `bash -n`.
+- Confirmed repository default branch is `dev`.
+- Checked workflow runs for commit `141422c6327c48d273ec0b23e0fcfb678730cbba`; no `push` workflow run was returned. The GitHub integration exposes read/inspect and rerun functions but no workflow-dispatch action. API-created commits may not emit a workflow-triggering push event.
+- **No workflow run has started, and no source acquisition, prebuild, APK build, APK signing, or artifact upload has occurred.**
+
+### Next action
+
+- If GitHub has not automatically queued the workflow, manually dispatch “Kitsune ARM64 Android build” from the Actions tab on branch `dev`.
+- Monitor the runner disk check first. If it fails, use a larger/self-hosted runner with at least 45 GiB free; do not remove the preflight guard to force an undersized build.
+- If build proceeds, inspect the complete logs and verify the artifact package ID, ABI, signature fingerprint, and SHA-256 before handing it over.
