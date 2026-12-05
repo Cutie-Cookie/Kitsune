@@ -134,7 +134,9 @@ The user confirmed on 2026-12-05 that all four repository secrets have been conf
 
 **Security:** Never commit or document the keystore, its Base64 encoding, or password values. Keep multiple offline backups under the owner's control. The public certificate SHA-256 fingerprint is recorded in the work log for later identity checks: `DC:E4:9E:5A:0A:B9:64:3E:8C:71:E3:FB:7B:D8:C4:0E:CC:90:84:21:1B:55:D7:EC:86:3E:09:AB:B9:85:A5:38`.
 
-**Limits:** Keystore generation and Base64 round-trip were verified locally. No APK/AAB was signed, no signing integration was changed, and no release build was performed. Before CI signing, replace the inherited IronFox paths/alias in CI configuration with secure Kitsune paths and wire the reserved GitHub Actions secrets into a first-party workflow.
+**Implementation status:** `scripts/sign.sh` now passes `--ks-type='PKCS12'` to `apksigner` for APK signing (commit `2f76e36eb7ab490a5f29cf94db10152f4c8b5977`). Bundletool uses the pinned JDK's default KeyStore type and still requires a controlled PKCS12 validation before any AAB/APKS use. The user confirmed all four GitHub Actions secrets are configured, but no workflow consumes them yet.
+
+**Limits:** Keystore generation and Base64 round-trip were verified locally. No APK/AAB has been signed, and no application build has been completed. Before CI signing, wire the configured secrets into a first-party workflow and verify the produced APK certificate fingerprint.
 
 
 ## D-017 — Use ARM64 as the default Kitsune build target
