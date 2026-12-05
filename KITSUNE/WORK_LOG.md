@@ -373,3 +373,12 @@ Inspected on `dev` without modifying source files:
 - If GitHub has not automatically queued the workflow, manually dispatch “Kitsune ARM64 Android build” from the Actions tab on branch `dev`.
 - Monitor the runner disk check first. If it fails, use a larger/self-hosted runner with at least 45 GiB free; do not remove the preflight guard to force an undersized build.
 - If build proceeds, inspect the complete logs and verify the artifact package ID, ABI, signature fingerprint, and SHA-256 before handing it over.
+
+
+### First GitHub Actions run started
+
+- After the workflow commit, GitHub Actions created run #1, ID `47456694444`, for workflow `Kitsune ARM64 Android build`.
+- Run URL: `https://github.com/Cutie-Cookie/Kitsune/actions/runs/47456694444`.
+- Job ID `145471823186`: `Build and sign Kitsune (arm64-v8a)`.
+- Last observed status: job `in_progress`; setup and checkout succeeded; runner disk reclamation was still in progress. Container build and the actual source/prebuild/build/sign steps were pending.
+- No APK result or artifact is available at this checkpoint. Continue by inspecting the run/job status and logs; only report the exact result observed.
