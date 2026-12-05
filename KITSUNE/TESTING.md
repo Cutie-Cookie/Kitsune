@@ -177,3 +177,11 @@ Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
 - Workflow correction commit: `ca349b5f045167c4da01f81a9c2ef132095f9203`.
 - Run #3: https://github.com/Cutie-Cookie/Kitsune/actions/runs/47458203646; job `145476903781`. Last checked: disk reclamation in progress.
 - Build, signing, and artifact upload remain unverified.
+
+
+### Third ARM64 workflow attempt — 2026-12-05
+
+- Corrected workflow commit: `ca349b5f045167c4da01f81a9c2ef132095f9203`.
+- Run #3: https://github.com/Cutie-Cookie/Kitsune/actions/runs/47458203646 (job `145476903781`).
+- Runner disk cleanup and Fedora toolchain image build both completed successfully.
+- Source acquisition/prebuild/ARM64 compile/sign is currently active. No completion or APK artifact is confirmed yet.
