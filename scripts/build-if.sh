@@ -492,9 +492,10 @@ if [[ "${IRONFOX_RELEASE}" != 1 ]] && [[ "${IRONFOX_RELEASE}" != 0 ]]; then
 fi
 
 verify_env "${IRONFOX_NAME}" 'IRONFOX_NAME' || return 1
-if [[ "${IRONFOX_NAME}" != 'IronFox' ]] && [[ "${IRONFOX_NAME}" != 'IronFox Nightly' ]]; then
+if [[ "${IRONFOX_NAME}" != 'IronFox' ]] && [[ "${IRONFOX_NAME}" != 'IronFox Nightly' ]] &&
+  [[ "${IRONFOX_NAME}" != 'Kitsune' ]] && [[ "${IRONFOX_NAME}" != 'Kitsune Nightly' ]]; then
   echo_red_text "ERROR: IRONFOX_NAME (${IRONFOX_NAME}) is invalid!"
-  echo "Please ensure that IRONFOX_NAME is set to 'IronFox' or 'IronFox Nightly'."
+  echo "Please ensure that IRONFOX_NAME is a supported IronFox or Kitsune channel name."
   echo_red_text 'Aborting...'
   return 1
 fi
