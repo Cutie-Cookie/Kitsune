@@ -73,3 +73,6 @@ Priorities are ordered by dependencies, not by visual appeal.
 - Run #2 showed that inherited `IRONFOX_CI=1` invokes a GitLab-only initializer. Do not fake GitLab variables for GitHub Actions.
 - Workflow now uses the inherited `build/set-hook` marker to skip only contributor Git-hook installation while preserving the normal non-CI source/build environment.
 - Corrected run #3 is active: https://github.com/Cutie-Cookie/Kitsune/actions/runs/47458203646.
+
+
+- Run #3 has passed runner disk reclamation and Fedora container image creation; the combined source acquisition, prebuild, ARM64 compilation, and signing step is active. No APK result yet.
