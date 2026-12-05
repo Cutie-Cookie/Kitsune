@@ -158,3 +158,12 @@ Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
 - Live URL: `https://github.com/Cutie-Cookie/Kitsune/actions/runs/47456694444`.
 - Latest status check: job setup, checkout, and runner disk reclamation succeeded; `Build Fedora toolchain image` is in progress. Source acquisition, prebuild, APK compilation/signing, and artifact upload have not started yet.
 - This is an in-progress run, not a build result. Inspect the run again before reporting success/failure or distributing an APK.
+
+
+## 2026-12-05 — First workflow failure and correction
+
+- Run #1 `47456694444` failed in source acquisition after dependencies were downloaded. The failure was contributor Git-hook setup running because `IRONFOX_CI` was left at its default 0; exact error: `fatal: not in a git directory`.
+- Corrected `.github/workflows/kitsune-arm64-build.yml` to export `IRONFOX_CI=1` before any inherited scripts source `env.sh`. The inherited hook setup is explicitly skipped in CI; no compile/signing checks were bypassed.
+- Corrective source commit: `37e808f47ee46fcc78963b60c84cbef4f678f9fa`.
+- Run #2: https://github.com/Cutie-Cookie/Kitsune/actions/runs/47457811599 (job `145475598164`).
+- Last checked: run #2 in progress at runner disk reclamation. No source acquisition/prebuild/compilation/signing result or APK artifact is yet available.
