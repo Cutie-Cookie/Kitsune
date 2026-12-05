@@ -201,7 +201,7 @@ jobs:
           # memory-limit failure should leave the runner alive to upload diagnostics.
           while kill -0 "$docker_pid" 2>/dev/null; do
             {
-              printf '[%s] Host resources\\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+              printf '[%s] Host resources\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
               free -h
               df -h "$GITHUB_WORKSPACE"
               docker stats --no-stream kitsune-arm64-build || true
