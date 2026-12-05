@@ -110,3 +110,10 @@ The resource name remains `mozac_ic_private_mode_fill_24`; no Kotlin notificatio
 | `KITSUNE_ANDROID_KEY_PASSWORD` | Reserved GitHub Actions secret name for the private-key password (same value as PKCS12 password). |
 
 The keystore and its Base64 representation are generated deliverables, not repository files. The credentials file is a sensitive local handoff and must also stay out of Git. No secret values belong in this file map.
+
+
+### Signing implementation follow-up
+
+| Path | Purpose |
+| --- | --- |
+| `scripts/sign.sh` | APK signing now explicitly passes `--ks-type='PKCS12'` to Android `apksigner` for the Kitsune PKCS12 release keystore (source commit `2f76e36eb7ab490a5f29cf94db10152f4c8b5977`). This is not yet build- or signature-verified. |
