@@ -237,3 +237,9 @@ Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
 - The root cause was execution/initialization order and container write permissions: `get_sources.sh` initializes `env.sh` before the in-container hook marker was created, and the default container user could not reliably write the runner-owned bind mount.
 - Workflow commit `a545559eae81b0077dd05d1859318c074b54ccfc` now pre-creates runner-owned `build/home` and `build/set-hook` before Docker, runs Docker with the runner UID/GID, and points HOME to the writable build-local directory.
 - Validation pending in the new GitHub Actions run. No APK was produced by run `47500166734`.
+
+
+## 2026-12-05 — Safe Browsing key propagation follow-up
+- Run #10 (`47500528561`) passed source acquisition and prebuild, then failed before Gecko compilation because `IRONFOX_SB_GAPI_KEY_FILE` did not resolve to a valid file during build environment validation.
+- Workflow commit `093690061045079eda61b96083e049e5ad7a8913` moves temporary secret-file creation to the Actions host, mounts the directory read-only, and passes the exact key-file path directly to Docker as `IRONFOX_SB_GAPI_KEY_FILE`.
+- Runtime validation remains pending. Confirm the next run passes Safe Browsing file validation and later verify the APK package, ABI, signature fingerprint, and artifact checksum. No APK from run #10 is available.
