@@ -561,3 +561,22 @@ Inspected on `dev` without modifying source files:
 - Workflow file update applied using the previously fetched blob SHA. GitHub Actions should enqueue a new push-triggered run for commit `0893e5cb452a4947158c02ac943a20243085ff51`; runtime confirmation is pending.
 - Run `47499772804` produced no APK and no artifact. Source acquisition, prebuild, compilation, signing, and fingerprint verification were not reached.
 - Risk: the corrected absolute-path mount must still be confirmed by the next run; do not assume it is fixed until environment setup completes and source acquisition begins.
+
+
+## 2026-12-05 — Fix container workspace write permissions
+
+### Failure evidence
+- Run `47500166734`, job `145612164032`, source commit `0893e5cb452a4947158c02ac943a20243085ff51`, failed during environment bootstrap after the Fedora toolchain image built successfully.
+- Log confirms `get_sources.sh` sources `scripts/env.sh` before source acquisition. Environment setup calls `add_to_path`, which attempts to create `$IRONFOX_BUILD/path`; this failed with permission denied. The same path was also used for the ADB symlink.
+- The previous workflow prepared `build/set-hook` only inside the container, after `get_sources.sh` had already sourced the environment. It also ran the container with the default container user, which did not have reliable write access to the runner-owned bind mount under this runner's Docker user namespace.
+
+### Correction
+- Source commit `a545559eae81b0077dd05d1859318c074b54ccfc` — `ci: run container as workspace owner`.
+- Before Docker starts, create runner-owned `build/home` and `build/set-hook` directories/files on the host. This ensures the environment bootstrap can immediately create `build/path` and skips contributor-only Git hook installation.
+- Run the container with the runner's numeric UID/GID via Docker `--user`, and set `HOME` to the writable workspace-local `build/home` directory. Keep the canonical absolute-path bind mount and root/build variables.
+- Signing secret handling, Safe Browsing key handling, ARM64-only build, fingerprint verification, and artifact-only upload remain unchanged.
+
+### Validation and status
+- Workflow commit applied; push-triggered run expected for `a545559eae81b0077dd05d1859318c074b54ccfc`. Runtime validation is pending.
+- Run `47500166734` did not acquire sources or produce an APK. No compilation or signing was reached.
+- Risk: verify the container UID/GID can write the workspace and that any tools invoked during source/prebuild stages do not require root. Do not claim success until the next run passes environment setup and subsequent stages.
