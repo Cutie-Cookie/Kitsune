@@ -36,3 +36,30 @@ Every work session that changes or investigates the project must be recorded her
 - Current source branch head recorded in this notebook: `05a053ae4f76b4bf07379941bb559a40b8a47efc`
 
 Treat GitHub branch heads as mutable. Always verify the current branch and commit before applying a change; update this notebook after it.
+
+## CI runtime and ABI investigation — 2026-12-05
+
+### ARM64 scope verified
+- .github/workflows/kitsune-arm64-build.yml invokes exactly ./scripts/build.sh arm64; it does not invoke arm, x86_64, or bundle.
+- scripts/build-if.sh maps arm64 to IRONFOX_TARGET_ABI=arm64-v8a and IRONFOX_TARGET_RUST=arm64.
+- prep_fenix() rewrites Fenix app/build.gradle ABI includes to exactly ${IRONFOX_TARGET_ABI} and disables universal APK generation for non-bundle builds.
+- configs/mozconfigs/targets/arm64.mozconfig sets --target=aarch64-linux-android and --disable-android-bundle.
+- Conclusion: the Android app package is configured for arm64-v8a only. Host build tools and architecture-neutral Gradle dependencies are not additional Android APK ABIs.
+
+### Runtime and failure evidence
+- Run 47517852993 (run #24, commit 05a053ae4f76b4bf07379941bb559a40b8a47efc) started 2026-12-05T12:06:12Z and ended 2026-12-05T14:02:25Z with failure: approximately 1 hour 56 minutes.
+- GitHub job endpoint reports failure, but step metadata remains inconsistent (the main build step shows in_progress) and job-log download returned HTTP 404 / BlobNotFound. The exact final failing command cannot be established; do not guess.
+- Each fresh runner currently performs disk cleanup, rebuilds the Fedora container with docker build --pull, runs Fedora dnf update/install from Containerfile, reacquires sources, prebuilds, compiles Gecko/Fenix and signs. No persistent Docker layer cache is configured.
+- scripts/get_sources-if.sh downloads pinned source archives into external/downloads/ and extracts them into external/. download_file() retains existing downloaded files rather than replacing them automatically. Caching external/downloads/ can avoid re-downloading pinned archives while keeping source extraction and patch application fresh.
+- configs/mozconfigs/build.mozconfig explicitly sets --without-ccache, clears CCACHE and disables Cargo incremental compilation. Mozilla documents sccache as a compiler cache for C/C++ and Rust; warm-cache gains can be substantial, but the initial build is slower. Enabling it requires pinned, validated configuration.
+- Gradle user-home dependencies are not persisted. HOME points into workspace build/home, so Gradle caches can be persisted between trusted dev pushes.
+
+### Recommended optimization order (not yet applied)
+1. Add bounded Actions caches for external/downloads/ and build/home/.gradle/ using source-version/checksum metadata and Gradle build/wrapper hashes. Never cache signing or Safe Browsing material; limit cache writes to trusted dev pushes.
+2. Measure Rust registries/toolchain downloads and cache separately. Do not cache prebuild-mutated Gecko source or object directories until correctness and disk usage are proven.
+3. Build a versioned Fedora builder image in GHCR only when Containerfile changes; pin the image by immutable digest in the main workflow. This avoids repeating dnf update and package installation on each build.
+4. Evaluate Mozilla sccache with bounded cache and keys separated by Gecko revision, target, mozconfig, toolchain and compiler flags. Preserve release optimizations, hardening, and privacy/security settings.
+5. Add per-stage timing and always-upload failure logs as short-retention artifacts, so failures reveal the exact command.
+6. Split validation from expensive compilation only where it does not duplicate downloads or alter build semantics.
+
+No workflow or build configuration was changed during this investigation. No APK, compilation, signature, or artifact success is claimed.
