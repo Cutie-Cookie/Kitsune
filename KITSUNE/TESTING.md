@@ -298,3 +298,9 @@ Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
 - Verified the pinned source directly at revision `33d569888c777e03a147c8318550602589eca55d`: `mozconfig.py` uses `env = sanitize_shell_env(os.environ)`, whereas the prior patch incorrectly expected `env = dict(os.environ)`.
 - Updated the patch to use a minimal one-line hunk changing `shell = "sh"` to select Bash on non-Windows platforms, retaining the loader shebang hunk. Commit `19d030e807923b96328978938afe1e4117e1df5a`.
 - Awaiting fresh run validation; no APK produced by run #20. Continue through mozconfig, Gecko compile, Fenix packaging, ABI/package, signature fingerprint, and artifact checks.
+
+## Gecko vendor branding check
+
+- The prebuild script rewrites the vendor implication in downloaded Gecko `mobile/android/moz.configure`. Keep this value synchronized with `MOZ_APP_VENDOR` in `configs/mozconfigs/branding/common.mozconfig` and `imply_option("MOZ_APP_VENDOR", "Kitsune")` in `patches/gecko-overlay/ironfox/ironfox.configure`.
+- A mismatch causes Gecko configure to stop with `ConflictingOptionError` before compilation. The exact source-side substitution is in `scripts/prebuild-if.sh`; verify it emits `Kitsune` before launching a full build.
+- Source commit `50122eedf734a32594e6edb950f72ac12843782c` contains the correction. Runtime validation is pending a fresh ARM64 workflow run.
