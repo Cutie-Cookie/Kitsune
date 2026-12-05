@@ -124,3 +124,6 @@ The keystore and its Base64 representation are generated deliverables, not repos
 | Path | Purpose |
 | --- | --- |
 | `.github/workflows/kitsune-arm64-build.yml` | First-party GitHub Actions workflow for a signed release APK targeting `arm64-v8a`. Handles temporary PKCS12 secret material, prebuild/build, signer fingerprint verification, and seven-day artifact upload. Requires at least 45 GiB free runner disk and currently needs manual dispatch if the API-created workflow commit does not trigger automatically. |
+
+
+- Updated `.github/workflows/kitsune-arm64-build.yml` in commit `f02c60789df134fab4517ce7e133a4f67350c9ab`: requires `KITSUNE_SAFE_BROWSING_API_KEY`, creates a mode-600 temporary key file for `IRONFOX_SB_GAPI_KEY_FILE`, and restores host runner ownership of the bind-mounted workspace after Docker exits.
