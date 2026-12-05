@@ -42,5 +42,12 @@ Priorities are ordered by dependencies, not by visual appeal.
 ### Signing setup status — 2026-12-05
 
 - A Kitsune PKCS12 release keystore has been generated outside Git and locally verified. It is not yet backed up by the owner or installed in any CI environment.
-- The four GitHub Actions secret names are documented in `DECISIONS.md` and `TESTING.md`, but the repository has no GitHub Actions workflow and no secrets have been created.
-- Next: owner securely downloads and backs up the keystore; configure the corresponding repository secrets; adapt the inherited CI signing paths/alias; create and validate a first-party build/signing workflow. Do not distribute signed builds until signing continuity and certificate fingerprint are confirmed.
+- The user confirmed all four GitHub Actions secrets have been configured. The keystore is PKCS12, not JKS.
+- The repository still has no GitHub Actions workflow. The inherited `env_ci.sh` contains IronFox-specific paths/alias, and `ci-build.sh` rejects Fenix builds outside the upstream official repository.
+- Next: implement a first-party GitHub Actions build/sign workflow, explicitly target `arm64` / `arm64-v8a`, securely materialize the PKCS12 keystore and password files, and validate a signed test APK. Do not distribute signed builds until the certificate fingerprint and update-signing continuity are verified.
+
+
+### ARM64 build target — 2026-12-05
+
+- Default device APK target is `arm64` / `arm64-v8a` only. Other ABI targets and the multi-ABI `bundle` are out of scope unless separately requested.
+- Build remains blocked on first-party Actions runner/workflow setup and sufficient disk: the documented build estimate is approximately 50 GB free per variant.
