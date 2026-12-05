@@ -139,3 +139,9 @@ The keystore and its Base64 representation are generated deliverables, not repos
 
 - `patches/gecko-mozconfig-loader-bash.patch` — changes the pinned Gecko `python/mozbuild/mozbuild/mozconfig_loader` shebang from `/bin/sh` to `/bin/bash`. The loader uses Bash-specific syntax; Mozilla documented this exact shebang mismatch in Bugzilla 1018588.
 - `scripts/patches.yaml` registers the patch in the Build System category. It is validated and applied by the existing Gecko `prepare_firefox` patch flow.
+
+
+### Gecko mozconfig shell invocation correction
+
+- `patches/gecko-mozconfig-loader-bash.patch` now updates both `python/mozbuild/mozbuild/mozconfig.py` (the Python caller selects Bash on non-Windows platforms while preserving Windows/MSYS `sh`) and `python/mozbuild/mozbuild/mozconfig_loader` (Bash shebang). Source commit: `ac17ac8c5b6fa00db0dc0ec60fbe5dca673d54ab`.
+- The patch is registered in `scripts/patches.yaml`. The earlier shebang-only form was insufficient because the Python caller explicitly invoked `sh mozconfig_loader`, bypassing the shebang.
