@@ -128,10 +128,19 @@ Impact: The private shortcut adaptive icon is overlaid under main, the release p
 - `KITSUNE_ANDROID_KEY_ALIAS`
 - `KITSUNE_ANDROID_KEY_PASSWORD`
 
-These names are documentation only; no GitHub repository secrets have been created. The repository currently has GitLab CI configuration and no `.github/workflows/` release workflow. GitHub Actions secret names will have no effect until a workflow consumes them.
+The user confirmed on 2026-12-05 that all four repository secrets have been configured. Their values are not recorded in the notebook. The repository currently has GitLab CI configuration and no `.github/workflows/` workflow, so the secrets are not consumed yet. The generated keystore is PKCS12, not JKS.
 
 **Existing local/inherited signing interface:** `IRONFOX_ANDROID_KEYSTORE`, `IRONFOX_ANDROID_KEYSTORE_PASS_FILE`, `IRONFOX_ANDROID_KEYSTORE_KEY_ALIAS`, and `IRONFOX_ANDROID_KEYSTORE_KEY_PASS_FILE`. Keep the inherited variable names for compatibility, but supply Kitsune paths and the `kitsune-release` alias. The two password-file variables may point to separate one-line files containing the same PKCS12 password.
 
 **Security:** Never commit or document the keystore, its Base64 encoding, or password values. Keep multiple offline backups under the owner's control. The public certificate SHA-256 fingerprint is recorded in the work log for later identity checks: `DC:E4:9E:5A:0A:B9:64:3E:8C:71:E3:FB:7B:D8:C4:0E:CC:90:84:21:1B:55:D7:EC:86:3E:09:AB:B9:85:A5:38`.
 
 **Limits:** Keystore generation and Base64 round-trip were verified locally. No APK/AAB was signed, no signing integration was changed, and no release build was performed. Before CI signing, replace the inherited IronFox paths/alias in CI configuration with secure Kitsune paths and wire the reserved GitHub Actions secrets into a first-party workflow.
+
+
+## D-017 — Use ARM64 as the default Kitsune build target
+
+**Decision:** Normal Kitsune device builds target the inherited `arm64` build variant, which maps to Android ABI `arm64-v8a`. Do not build `arm`, `x86_64`, or the multi-ABI `bundle` variant unless explicitly requested.
+
+**Reason:** The primary target device is most comfortable with the 64-bit ARM ABI. The inherited `bundle` target includes ARM64, ARMv7, and x86_64, so it is not equivalent to an ARM64-only APK.
+
+**Validation:** Static inspection of `scripts/build-if.sh` confirms `arm64` maps to `arm64-v8a`, while `bundle` maps to all three ABIs. No APK build has yet been run.
