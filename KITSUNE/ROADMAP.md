@@ -99,3 +99,10 @@ Priorities are ordered by dependencies, not by visual appeal.
 - [x] Explicitly set `IRONFOX_ROOT=/app` in the Fedora build container so inherited scripts do not resolve workspace paths against the runner host.
 - [ ] Confirm the replacement run passes environment setup and source acquisition, then completes prebuild, ARM64 compilation, signature verification, and artifact upload.
 - Correction commit: `4e4f779fd949c11c409943eb03020cc2ec511d0d`. No APK from run `47498533988`.
+
+
+### ARM64 environment path correction — 2026-12-05
+
+- [x] Pin `IRONFOX_BUILD=/app/build` in the build container in addition to `IRONFOX_ROOT=/app`.
+- [ ] Confirm the next run no longer targets the runner-host path and proceeds into source acquisition, prebuild, ARM64 compilation, signing verification, and artifact upload.
+- Commit: `3198fb5f3923c2b32d42cc115895ad97b734af8a`.
