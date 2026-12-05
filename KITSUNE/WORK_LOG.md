@@ -853,3 +853,40 @@ Inspected the public `ironfox-oss/IronFox` mirror at `main`: `.gitlab-ci.yml`, `
 - Updated `KITSUNE/ARCHITECTURE.md`, `KITSUNE/TESTING.md`, `KITSUNE/DECISIONS.md`, and `KITSUNE/ROADMAP.md` on `kitsune/plan`.
 - No source workflow modifications, cache fix, sccache integration, builder-image migration, or multi-job split was applied during this research pass.
 - No APK build success is claimed. Next: let run #29 finish, correct the Gradle/Cargo cache paths, pin the builder image, and then prototype sccache. Revisit a single-ABI GeckoView AAR handoff only as a separately validated source/build-script change.
+
+
+## 2026-12-05 — Diagnose runner communication loss and restructure ARM64 workflow
+
+### Source branch baseline
+- Repository: `Cutie-Cookie/Kitsune`.
+- Source branch: `dev`.
+- Head before changes: `c1bf51003ea52094c64ed42b016072fefbc4b3d4`.
+- Run #29: `47546861904`; job: `145757398935`; failed after approximately 2h.
+- New source commits: `96d32b2c8846fc817bf9b784f296a3dba1030cd1` and `1002a244e3b77fd20a86e1dab30bf261260b2c38`.
+
+### Evidence inspected
+- GitHub job annotation: hosted runner lost communication with the server; GitHub lists runner termination, CPU/memory starvation, and blocked network as possible categories.
+- Run #29 step metadata showed the long build step still in progress even though the job concluded failure. Failure diagnostics and APK upload did not execute; the job log download returned `BlobNotFound`.
+- User-provided build-step log excerpt (999 lines) showed active Gecko native compilation/linking, successful optimized Rust completion, then abrupt `Terminated`. No compiler error, explicit OOM message, or Docker state was present.
+- Static inspection of `scripts/env_common.sh` confirmed actual dependency paths: `IRONFOX_GRADLE_HOME=build/.gradle`, `IRONFOX_GRADLE_CACHE=build/gradle/cache`, and `IRONFOX_CARGO_HOME=build/.cargo`.
+- Root cause remains unconfirmed. OOM/host starvation is plausible but not proven; runner/network/infrastructure interruption remains possible.
+
+### Source change
+Updated `.github/workflows/kitsune-arm64-build.yml`:
+- Split source acquisition, prebuild, compile/sign, and APK verification into separate GitHub Actions steps while keeping a single persistent Fedora container and shared checkout. This avoids transferring Gecko source/object trees between fresh runners.
+- Limited the container to 3 CPUs, 12 GiB RAM, and 14 GiB combined memory+swap to leave more resources for the hosted runner and Docker host.
+- Corrected cache paths to `build/.gradle`, `build/gradle/cache`, `build/.cargo/registry`, and `build/.cargo/git`.
+- Kept the release build on `./scripts/build.sh arm64`; APK verification still requires exactly `arm64-v8a` and the expected release signing-certificate fingerprint.
+- Preserved secret handling: signing material and Safe Browsing key are mounted read-only from a temporary directory and cleaned up; no secrets are cached or committed.
+- Added/retained build log and host/container diagnostic collection. A total runner VM loss can still prevent the later upload step from running.
+
+### Validation and result
+- Read back the committed workflow and reviewed step boundaries, container lifecycle, secret mounts, cache paths, CPU/memory limits, ABI check, and certificate check.
+- No hosted run has been started by this session. No build, APK, signature verification, cache hit, or artifact upload is claimed.
+- Workflow execution and YAML/action semantics remain to be validated by the next GitHub Actions run.
+
+### Risks and next steps
+- 12 GiB container memory may still be insufficient for peak Gecko linking; if so, Docker should report a container-level OOM while preserving host capacity, allowing evidence-based adjustment.
+- CPU cap may increase wall-clock time; compare stage durations against the previous ~2h interruption.
+- If runner communication loss recurs despite headroom, investigate GitHub-hosted runner/network infrastructure and consider a larger runner only after evaluating cost.
+- Next: trigger one revised ARM64 run, inspect the failing stage and diagnostic artifact, then verify the signed APK's package ID, sole ABI, certificate fingerprint, and SHA-256. Do not publish.
