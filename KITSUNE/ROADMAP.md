@@ -135,3 +135,12 @@ Priorities are ordered by dependencies, not by visual appeal.
 - [ ] Prototype pinned Mozilla sccache integration and measure cold/warm build duration and hit rates without changing release optimization/security settings.
 - [ ] Consider a one-ABI GeckoView AAR handoff only after designing and testing the build-script interface; never use the multi-ABI `bundle` target for the ARM64-only device APK.
 - [ ] Continue investigating why previous GitHub-hosted runs stopped after about two hours. Current telemetry run #29 must complete before drawing a resource/OOM conclusion.
+
+
+### Hosted runner interruption response — 2026-12-05
+
+- [x] Split source acquisition, prebuild, compile/sign, and APK verification into separately visible workflow steps on one persistent runner/container.
+- [x] Reserve host resources with Docker limits of 3 CPUs, 12 GiB RAM, and 14 GiB combined memory+swap.
+- [x] Correct Actions cache paths to actual Gradle and Cargo dependency locations from `scripts/env_common.sh`.
+- [ ] Validate the revised workflow in a hosted run; determine whether resource headroom prevents runner communication loss and inspect the resulting container diagnostics.
+- [ ] Only after a stable baseline, pursue immutable GHCR builder-image reuse and a measured sccache trial.
