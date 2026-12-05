@@ -58,3 +58,11 @@ Priorities are ordered by dependencies, not by visual appeal.
 ### Initial ARM64 workflow execution — 2026-12-05
 
 - GitHub Actions run #1 (`47456694444`) has started. At the last check it was still reclaiming runner disk space; source acquisition and build steps were pending. This does not yet establish whether the hosted runner has sufficient disk or whether the APK can be built.
+
+
+### ARM64 CI recovery — 2026-12-05
+
+- First run #1 failed before prebuild because the container did not set inherited `IRONFOX_CI=1`; source acquisition incorrectly attempted a contributor Git pre-commit hook and stopped with `fatal: not in a git directory`.
+- Fixed the workflow to set CI mode before invoking inherited scripts. Corrective commit: `37e808f47ee46fcc78963b60c84cbef4f678f9fa`.
+- Run #2 is now active: https://github.com/Cutie-Cookie/Kitsune/actions/runs/47457811599.
+- Continue monitoring through source acquisition, prebuild, ARM64 compile, APK signature verification, and artifact upload. Do not mark the build complete until the APK and signing identity are verified.
