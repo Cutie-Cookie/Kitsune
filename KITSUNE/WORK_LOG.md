@@ -672,3 +672,22 @@ Inspected on `dev` without modifying source files:
 - Registered the patch in `scripts/patches.yaml` under Build System. The existing `prepare_firefox` flow validates and applies registered Gecko patches, preserving the pinned Gecko source and keeping the change reproducible.
 - Source commits: `a62a892449b360875bee9d100159e92223a73807` (patch), `4d9a2f0a177e1d16b1c2242a7856d8c061687e09` (registry). Current `dev` head at documentation time: `4d9a2f0a177e1d16b1c2242a7856d8c061687e09`.
 - A fresh Actions run was triggered by the registry update. It must prove the patch dry-run and application succeed, then continue through Gecko configuration/compile, Fenix packaging, APK ABI/package checks, signing fingerprint verification, and artifact upload. No APK success is claimed.
+
+
+## 2026-12-05 — Gecko mozconfig caller diagnosis and correction
+
+### Runs #18 and #19
+- Run #18 `47510774078` used intermediate source commit `a62a892449b360875bee9d100159e92223a73807`; run #19 `47510781045` used registered-patch commit `4d9a2f0a177e1d16b1c2242a7856d8c061687e09`. Both failed during Gecko configuration with `mozconfig_loader: 4: set: Illegal option -o pipefail`.
+- Run #19 logs prove that `gecko-mozconfig-loader-bash.patch` was found and applied during `prepare_firefox`. The previous diagnosis was incomplete: changing the loader's shebang alone cannot help because Gecko's Python caller explicitly starts it using the command `sh mozconfig_loader`, which bypasses the shebang.
+- The job logs also confirm Safe Browsing validation, source acquisition, prebuild, and the microG build completed. No Gecko APK, signed artifact, or upload was produced.
+
+### Corrected source patch on dev
+- Updated `patches/gecko-mozconfig-loader-bash.patch` in commit `ac17ac8c5b6fa00db0dc0ec60fbe5dca673d54ab`.
+- The patch now changes the Gecko caller in `python/mozbuild/mozbuild/mozconfig.py` to select `bash` on non-Windows platforms while retaining `sh` for Windows/MSYS, and retains the loader's `#!/bin/bash` shebang for direct execution.
+- The existing Build System registry entry remains in `scripts/patches.yaml`; the existing patch flow will apply the expanded patch to the pinned Gecko source.
+- This is a focused build-tool invocation correction. It does not change Gecko engine behavior, weaken privacy/security settings, or alter source pins.
+
+### Validation and next run
+- Inspected `.github/workflows/kitsune-arm64-build.yml`, `scripts/patches.sh`, `scripts/prebuild-if.sh`, and the run #19 job log. Confirmed the patch application step and traced the explicit `sh` invocation to Gecko's Python caller.
+- Static source update committed; the new push should trigger the next ARM64 Actions run. That run must prove the updated patch applies, mozconfig evaluation passes, GeckoView compiles, Fenix packages, and the APK passes ABI/package/signature-fingerprint checks before artifact upload.
+- No APK build success is claimed yet.
