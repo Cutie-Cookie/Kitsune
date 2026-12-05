@@ -382,3 +382,8 @@ Inspected on `dev` without modifying source files:
 - Job ID `145471823186`: `Build and sign Kitsune (arm64-v8a)`.
 - Last observed status: job `in_progress`; setup and checkout succeeded; runner disk reclamation was still in progress. Container build and the actual source/prebuild/build/sign steps were pending.
 - No APK result or artifact is available at this checkpoint. Continue by inspecting the run/job status and logs; only report the exact result observed.
+
+
+### ARM64 workflow status update
+
+- Follow-up poll of run `47456694444`: runner disk reclamation completed successfully, and Docker is now building the Fedora toolchain image. Source acquisition/prebuild/build/signing/artifact steps remain pending.
