@@ -193,3 +193,11 @@ Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
 - Minimal correction on `dev`: commit `7dc8d5a8091083a0cd1961954cfd1a4f62cad35f` extends only the accepted display-name values to include `Kitsune` and `Kitsune Nightly`. Release channel and build target validation remain unchanged.
 - A workflow comment commit `4e1fe2ffdf23013d40ba74f5e9f51cd9728c5f4f` triggered a fresh run against the corrected `dev` head.
 - Run #3 uploaded no artifact. No APK compilation/signing success is claimed. Continue with full logs and artifact validation on the new run; require package `dev.kitsune.browser`, only `arm64-v8a`, the expected certificate SHA-256, and a calculated APK SHA-256 before handoff.
+
+
+### Safe Browsing and workspace-permission CI correction — 2026-12-05
+
+- Repository secret required: `KITSUNE_SAFE_BROWSING_API_KEY`. The workflow passes it through the Actions job environment into the Fedora container without echoing it, writes it to a mode-600 temporary file under `/tmp/kitsune-signing.*`, and exports `IRONFOX_SB_GAPI_KEY_FILE` to the inherited build scripts. The temporary directory is removed by an EXIT trap. Safe Browsing remains enabled; missing key is a hard failure.
+- The container currently runs as root and bind-mounts the GitHub workspace. A host-shell EXIT trap now runs `sudo chown -R "$(id -u):$(id -g)" "$GITHUB_WORKSPACE"` after Docker exits so workspace files remain accessible to later host steps, even when the build fails.
+- Workflow correction commit: `f02c60789df134fab4517ce7e133a4f67350c9ab`.
+- Static read-back confirms the wiring and cleanup/ownership trap. Runtime validation is pending. Do not treat this as proof that Google accepted the key, that the build passed, or that signing succeeded.
