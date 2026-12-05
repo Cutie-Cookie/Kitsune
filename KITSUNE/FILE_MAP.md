@@ -166,3 +166,8 @@ The keystore and its Base64 representation are generated deliverables, not repos
 
 
 - Workflow concurrency is configured with `cancel-in-progress: true`, so new commits supersede stale ARM64 builds instead of allowing multiple expensive revisions to run concurrently. Source commit `546e5c8eda7db0cc3e0a1450d1935aa20d0197d5`.
+
+
+## CI runner-interruption response — 2026-12-05
+
+- `.github/workflows/kitsune-arm64-build.yml` — split the single long source/prebuild/build/sign operation into distinct source acquisition, prebuild, compile/sign, and APK verification steps sharing one persistent Fedora container. Applies Docker limits of 3 CPUs, 12 GiB RAM, and 14 GiB RAM+swap; caches actual Gradle/Cargo dependency directories; collects Docker/host diagnostics; retains ARM64-only ABI and release-certificate checks.
