@@ -2,7 +2,7 @@ diff --git a/build.gradle b/build.gradle
 index a42ad58..3b31bda 100644
 --- a/build.gradle
 +++ b/build.gradle
-@@ -58,6 +58,7 @@ buildscript {
+@@ -58,6 +58,8 @@ buildscript {
      }
  
      repositories {
@@ -11,7 +11,7 @@ index a42ad58..3b31bda 100644
          mavenCentral()
          google()
      }
-@@ -121,6 +122,7 @@ allprojects {
+@@ -121,6 +123,8 @@ allprojects {
  
  subprojects {
      repositories {
