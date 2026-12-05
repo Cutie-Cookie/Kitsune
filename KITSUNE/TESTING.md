@@ -249,3 +249,10 @@ Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
 - Run #11 (`47501484996`) still failed after prebuild because the post-build environment reload could not validate `IRONFOX_SB_GAPI_KEY_FILE`. Source acquisition and prebuild completed; no APK was generated.
 - Workflow commit `453e50c3c6604f1603c86db5e1f6cb9b3615db84` passes the mounted key path as `KITSUNE_SAFE_BROWSING_KEY_FILE`, explicitly exports it to `IRONFOX_SB_GAPI_KEY_FILE` in the main container shell, and checks the file is non-empty/readable before running build scripts.
 - Next run must prove the path is visible at the early preflight and remains valid through the final `env.sh` reload. Then verify compilation, APK signature fingerprint, ABI, package ID, and uploaded artifact.
+
+
+### Safe Browsing environment override — 2026-12-05
+
+- Run #12 (`47502348059`) passed the container's mounted-key preflight and source/prebuild stages, but Gecko build validation later saw an unset/default `IRONFOX_SB_GAPI_KEY_FILE`. No APK was produced.
+- The inherited `scripts/env_common.sh` explicitly supports a root-level `env_override.sh`, sourced before its defaults. Workflow commit `35cd27aadd0cfb4e8f3b992c34bfc37c4d0de33f` now creates a temporary override inside the container that exports the mounted key-file path, sets mode 600, refuses to overwrite an existing file, and removes it on shell exit. No key contents enter the checkout.
+- Run #13 (`47503487437`) was triggered by an intermediate workflow commit and is not valid final-script verification. Run #14 (`47503513030`) is queued against the corrected commit. Pending checks: key validation, Gecko compilation, APK ABI/package, signing certificate fingerprint, and artifact upload.
