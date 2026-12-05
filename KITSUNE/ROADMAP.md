@@ -66,3 +66,10 @@ Priorities are ordered by dependencies, not by visual appeal.
 - Fixed the workflow to set CI mode before invoking inherited scripts. Corrective commit: `37e808f47ee46fcc78963b60c84cbef4f678f9fa`.
 - Run #2 is now active: https://github.com/Cutie-Cookie/Kitsune/actions/runs/47457811599.
 - Continue monitoring through source acquisition, prebuild, ARM64 compile, APK signature verification, and artifact upload. Do not mark the build complete until the APK and signing identity are verified.
+
+
+### GitHub Actions compatibility follow-up — 2026-12-05
+
+- Run #2 showed that inherited `IRONFOX_CI=1` invokes a GitLab-only initializer. Do not fake GitLab variables for GitHub Actions.
+- Workflow now uses the inherited `build/set-hook` marker to skip only contributor Git-hook installation while preserving the normal non-CI source/build environment.
+- Corrected run #3 is active: https://github.com/Cutie-Cookie/Kitsune/actions/runs/47458203646.
