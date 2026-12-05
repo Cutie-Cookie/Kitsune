@@ -222,3 +222,14 @@ The user confirmed on 2026-12-05 that all four repository secrets have been conf
 **Reason:** Mozilla's build documentation supports sccache and reports substantial warm-cache improvements. Kitsune's current mozconfig explicitly disables ccache, so enabling it must be an intentional, tested configuration change. The initial build will be slower while the cache fills.
 
 **Validation required:** Record cold/warm build durations, sccache hit/miss statistics, cache storage size, and verify the resulting APK package identity, sole ABI, signing certificate, and unchanged release configuration.
+
+
+## D-016 — Preserve hosted-runner headroom and expose build stages
+
+**Decision:** Keep the ARM64 build on one hosted runner and one persistent Fedora container, but expose source acquisition, prebuild, compile/sign, and APK verification as separate GitHub Actions steps. Limit the container to 3 CPUs, 12 GiB RAM, and 14 GiB combined memory+swap on the standard 4-vCPU/16-GiB runner. Cache only the configured Gradle and Cargo dependency stores.
+
+**Reason:** Run #29 failed with GitHub's hosted-runner communication-loss annotation. Its only available build log ended with `Terminated` during native compilation; no compiler failure or explicit OOM evidence exists. Leaving more CPU and memory available to the host is a cautious mitigation while distinct steps improve failure localization. Keeping one runner avoids transferring the huge Gecko source/object tree between jobs.
+
+**Trade-off:** The container may compile more slowly and may hit its own memory cap. That is preferable to allowing the build to consume nearly all host resources and silently take the runner offline. This is not considered a confirmed root-cause fix until a subsequent run records its resource and container diagnostics.
+
+**Cache paths:** `build/.gradle`, `build/gradle/cache`, `build/.cargo/registry`, and `build/.cargo/git`, matching `scripts/env_common.sh`. Do not cache prepared source/object trees, Maven-local outputs, or signing material.
