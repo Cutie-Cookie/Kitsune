@@ -95,3 +95,18 @@ Root upload inputs app.png and notification.png are removed after resource integ
 | `privacy(0).png` | Removed from repository root after moving the source into the A-C overlay. |
 
 The resource name remains `mozac_ic_private_mode_fill_24`; no Kotlin notification code or notification behavior is changed.
+
+
+## Android release signing (generated outside Git)
+
+| File / identifier | Purpose |
+| --- | --- |
+| `kitsune-release-signing.p12` | PKCS12 release keystore generated outside the repository; never commit it. |
+| `kitsune-release-signing.p12.base64.txt` | Base64 representation for a future CI secret; never commit it. |
+| `kitsune-release` | Private-key alias inside the keystore. |
+| `KITSUNE_ANDROID_KEYSTORE_BASE64` | Reserved GitHub Actions secret name for encoded keystore data. |
+| `KITSUNE_ANDROID_KEYSTORE_PASSWORD` | Reserved GitHub Actions secret name for the PKCS12 password. |
+| `KITSUNE_ANDROID_KEY_ALIAS` | Reserved GitHub Actions secret name for the alias. |
+| `KITSUNE_ANDROID_KEY_PASSWORD` | Reserved GitHub Actions secret name for the private-key password (same value as PKCS12 password). |
+
+The keystore and its Base64 representation are generated deliverables, not repository files. The credentials file is a sensitive local handoff and must also stay out of Git. No secret values belong in this file map.
