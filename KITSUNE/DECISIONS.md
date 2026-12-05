@@ -195,3 +195,30 @@ The user confirmed on 2026-12-05 that all four repository secrets have been conf
 **Enforcement:** Existing source configuration maps `arm64` to `arm64-v8a`, narrows the Fenix Gradle ABI include list to that ABI, and disables universal APK generation. The GitHub Actions workflow additionally inspects the built APK's `lib/` entries and fails if the set is not exactly `arm64-v8a`.
 
 **Related CI safety:** The workflow caches only the Gradle user home, not source trees, build objects, or secrets. Build output is retained as a short-lived failure diagnostic. These changes do not alter Gecko, release optimization flags, security hardening, or signing identity.
+
+
+## D-013 — Do not copy IronFox's bundle CI split into the ARM64-only workflow
+
+**Status:** Adopted as a constraint; a future single-ABI handoff remains open for investigation.
+
+**Decision:** Keep the current ARM64 build on one workspace until a dedicated, tested ARM64 GeckoView AAR handoff exists. Do not set the Kitsune build to `bundle` merely to imitate the upstream IronFox CI pipeline.
+
+**Reason:** IronFox's current GitLab CI splits GeckoView and Fenix because its Fenix bundle job consumes GeckoView AAR artifacts for ARM64, ARM, and x86_64. Kitsune's target is exactly one APK ABI, `arm64-v8a`. Current `build-if.sh` only wires the external GeckoView AAR inputs into the fat-AAR/bundle path; a normal ARM64 Fenix build includes GeckoView as a dependency.
+
+**Future option:** Add an explicit single-ABI GeckoView AAR handoff and a Fenix-only consumer mode, then prove that the Fenix stage neither recompiles GeckoView nor packages any other ABI. Keep the source tree/build handoff versioned and checksum-verified.
+
+## D-014 — Align Actions caches with the inherited build paths
+
+**Decision:** Cache only dependency stores using the actual paths defined by `scripts/env_common.sh`, starting with `build/.gradle`, `build/gradle/cache`, and selected Cargo registry/git paths under `build/.cargo`.
+
+**Reason:** The current workflow caches `build/home/.gradle`, but the build explicitly sets `IRONFOX_GRADLE_HOME=build/.gradle`. Therefore the existing cache path misses the configured Gradle user home. Upstream IronFox caches Cargo and Gradle dependency paths, which is a validated pattern to adapt.
+
+**Caution:** Do not cache secrets, prepared source trees, Gecko object directories, or the generated local Maven repository without a separate correctness, trust, and storage review. Respect GitHub's default 10 GB cache allowance and seven-day inactivity eviction.
+
+## D-015 — Evaluate sccache without weakening release settings
+
+**Decision:** Evaluate a pinned sccache version as a compiler cache for supported C/C++ and Rust compiler invocations. Do not change release optimization, inherited Gecko hardening, or disabled Cargo incremental compilation to obtain a faster build.
+
+**Reason:** Mozilla's build documentation supports sccache and reports substantial warm-cache improvements. Kitsune's current mozconfig explicitly disables ccache, so enabling it must be an intentional, tested configuration change. The initial build will be slower while the cache fills.
+
+**Validation required:** Record cold/warm build durations, sccache hit/miss statistics, cache storage size, and verify the resulting APK package identity, sole ABI, signing certificate, and unchanged release configuration.
