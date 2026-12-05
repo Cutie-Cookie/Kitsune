@@ -117,3 +117,10 @@ The keystore and its Base64 representation are generated deliverables, not repos
 | Path | Purpose |
 | --- | --- |
 | `scripts/sign.sh` | APK signing now explicitly passes `--ks-type='PKCS12'` to Android `apksigner` for the Kitsune PKCS12 release keystore (source commit `2f76e36eb7ab490a5f29cf94db10152f4c8b5977`). This is not yet build- or signature-verified. |
+
+
+### First-party build automation
+
+| Path | Purpose |
+| --- | --- |
+| `.github/workflows/kitsune-arm64-build.yml` | First-party GitHub Actions workflow for a signed release APK targeting `arm64-v8a`. Handles temporary PKCS12 secret material, prebuild/build, signer fingerprint verification, and seven-day artifact upload. Requires at least 45 GiB free runner disk and currently needs manual dispatch if the API-created workflow commit does not trigger automatically. |
