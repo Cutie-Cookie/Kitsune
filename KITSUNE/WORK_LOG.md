@@ -658,3 +658,17 @@ Inspected on `dev` without modifying source files:
 - Workflow commits: `5d8c13f638423f660224047f2b34c57145c9983e` (host-side override change), then `5600bd0cf95c50976840d963d2c9367d40de369b` (corrected the printf newline escape after static readback).
 - Run #16 `47508651478` was triggered by the intermediate commit; run #17 `47508687095` uses the corrected final commit. Monitor #17 for first bootstrap, source acquisition, prebuild, compilation, signing verification, and artifact upload.
 - No APK has been produced or verified by run #15. The new runs are pending/in progress at the time of this note; no build success is claimed.
+
+
+## 2026-12-05 — Gecko mozconfig loader shell correction
+
+### Run #16 and #17 diagnosis
+- Run #16 `47508651478`, job `145638616709`, source commit `5d8c13f638423f660224047f2b34c57145c9983e`, failed during the first inherited environment bootstrap because the host-generated Safe Browsing override path ended in `txtn`. This was the intermediate workflow's doubled-backslash newline escape.
+- Run #17 `47508687095`, job `145641072815`, source commit `5600bd0cf95c50976840d963d2c9367d40de369b`, passed Safe Browsing file validation, source acquisition, and prebuild, then failed while Gecko loaded `configs/mozconfigs/ironfox.mozconfig`: `mozconfig_loader: 4: set: Illegal option -o pipefail`.
+- The Gecko mozconfig loader is a Bash script but has a `/bin/sh` shebang. Mozilla Bugzilla bug 1018588 documents this exact loader/shebang mismatch and the correction to `#!/bin/bash` (https://bugzilla.mozilla.org/show_bug.cgi?id=1018588). This is a shell invocation issue, not a missing API key and not a need to weaken Gecko build options.
+
+### Source correction on dev
+- Added `patches/gecko-mozconfig-loader-bash.patch`, a one-line upstream-source patch changing only `python/mozbuild/mozbuild/mozconfig_loader`'s interpreter from `/bin/sh` to `/bin/bash`.
+- Registered the patch in `scripts/patches.yaml` under Build System. The existing `prepare_firefox` flow validates and applies registered Gecko patches, preserving the pinned Gecko source and keeping the change reproducible.
+- Source commits: `a62a892449b360875bee9d100159e92223a73807` (patch), `4d9a2f0a177e1d16b1c2242a7856d8c061687e09` (registry). Current `dev` head at documentation time: `4d9a2f0a177e1d16b1c2242a7856d8c061687e09`.
+- A fresh Actions run was triggered by the registry update. It must prove the patch dry-run and application succeed, then continue through Gecko configuration/compile, Fenix packaging, APK ABI/package checks, signing fingerprint verification, and artifact upload. No APK success is claimed.
