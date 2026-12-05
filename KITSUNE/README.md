@@ -33,6 +33,6 @@ Every work session that changes or investigates the project must be recorded her
 - Working source branch: `dev`
 - Planning branch: `kitsune/plan`
 - Source version inherited at the start of the rebrand: IronFox / Gecko `161.0.1`
-- Current source branch head recorded in this notebook: `5ba44d13db27b6023a7d9bd14951ae1fe3643041`
+- Current source branch head recorded in this notebook: `f417b3366b1a4720d34f6ccf358fc8ef411b408c`
 
 Treat GitHub branch heads as mutable. Always verify the current branch and commit before applying a change; update this notebook after it.
