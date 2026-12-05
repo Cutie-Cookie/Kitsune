@@ -229,3 +229,11 @@ Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
 - Run `47499772804` failed before source acquisition because the container could not access the runner-absolute checkout path used by the inherited environment bootstrap. Mapping the checkout only to `/app` was insufficient; explicitly passing root/build variables also did not correct the observed path.
 - Workflow commit `0893e5cb452a4947158c02ac943a20243085ff51` mounts the workspace at `$GITHUB_WORKSPACE` inside the container and uses that same path for the working directory, `IRONFOX_ROOT`, and `IRONFOX_BUILD`.
 - Runtime validation is pending. Confirm the next run passes environment setup before treating this correction as effective. No APK was produced by run `47499772804`.
+
+
+### Workspace ownership correction — 2026-12-05
+
+- Run `47500166734` failed before source acquisition: environment setup could not create `build/path` or the ADB symlink under the mounted workspace.
+- The root cause was execution/initialization order and container write permissions: `get_sources.sh` initializes `env.sh` before the in-container hook marker was created, and the default container user could not reliably write the runner-owned bind mount.
+- Workflow commit `a545559eae81b0077dd05d1859318c074b54ccfc` now pre-creates runner-owned `build/home` and `build/set-hook` before Docker, runs Docker with the runner UID/GID, and points HOME to the writable build-local directory.
+- Validation pending in the new GitHub Actions run. No APK was produced by run `47500166734`.
