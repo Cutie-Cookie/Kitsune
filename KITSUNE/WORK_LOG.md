@@ -330,3 +330,11 @@ Inspected on `dev` without modifying source files:
 - Next engineering task: implement a first-party GitHub Actions workflow that runs on a runner with adequate free disk and time; securely decodes the PKCS12 secret into a temporary `.p12`; creates temporary password files; supplies the existing `IRONFOX_ANDROID_*` variables with alias `kitsune-release`; explicitly sets `apksigner --ks-type PKCS12`; and verifies the produced APK certificate fingerprint.
 - Bundletool PKCS12 handling must be verified against the exact pinned JDK/Bundletool before attempting an AAB/APKS flow. The immediate target is the ARM64 APK, not a bundle.
 - Keep all signing material outside Git and clean it from the runner after the job.
+
+
+### Follow-up source change — PKCS12 APK signing selection
+
+- Source commit `2f76e36eb7ab490a5f29cf94db10152f4c8b5977` on `dev`: `fix: select PKCS12 for Kitsune APK signing`.
+- Changed `scripts/sign.sh` to pass `--ks-type='PKCS12'` to `apksigner` when signing APKs, avoiding reliance on the Java security provider's default keystore type for the generated `.p12` file.
+- Read the committed file back and confirmed the argument appears between `--ks` and password arguments.
+- No shellcheck, actual apksigner invocation, signed test APK, Bundletool test, or full application build was possible in this execution environment. The change is source-inspected but not runtime-validated.
