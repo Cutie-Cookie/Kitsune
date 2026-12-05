@@ -95,6 +95,22 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/build/home"
           touch "$GITHUB_WORKSPACE/build/set-hook"
 
+          # env_common.sh sources this override during the first environment bootstrap.
+          # Create it on the host so nested container-shell quoting cannot corrupt it.
+          if [[ -e "$GITHUB_WORKSPACE/env_override.sh" ]]; then
+            echo "::error::Unexpected pre-existing env_override.sh; refusing to overwrite it."
+            exit 1
+          fi
+          printf 'export IRONFOX_SB_GAPI_KEY_FILE=%q\\n' "$signing_dir/safe-browsing-api-key.txt" \
+            > "$GITHUB_WORKSPACE/env_override.sh"
+          chmod 600 "$GITHUB_WORKSPACE/env_override.sh"
+          cleanup_build_inputs() {
+            sudo chown -R "$(id -u):$(id -g)" "$GITHUB_WORKSPACE"
+            rm -f "$GITHUB_WORKSPACE/env_override.sh"
+            rm -rf "$signing_dir"
+          }
+          trap cleanup_build_inputs EXIT
+
           docker run --rm \
             --user "$(id -u):$(id -g)" \
             --volume "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" \
@@ -117,20 +133,6 @@ jobs:
                 echo "::error::Safe Browsing key file is not readable inside the build container."
                 exit 1
               fi
-              # env_common.sh intentionally loads env_override.sh before applying defaults.
-              # Use that supported override hook so every fresh inherited environment
-              # initialization receives the mounted Safe Browsing key path.
-              if [[ -e "$IRONFOX_ROOT/env_override.sh" ]]; then
-                echo "::error::Unexpected pre-existing env_override.sh; refusing to overwrite it."
-                exit 1
-              fi
-              # Embed only the non-secret mount path in the temporary override.
-              # Do not depend on a Docker env variable remaining exported in
-              # every child shell that sources env_common.sh.
-              printf 'export IRONFOX_SB_GAPI_KEY_FILE=%q\n' "$KITSUNE_SAFE_BROWSING_KEY_FILE" \
-                > "$IRONFOX_ROOT/env_override.sh"
-              chmod 600 "$IRONFOX_ROOT/env_override.sh"
-              trap 'rm -f "$IRONFOX_ROOT/env_override.sh"' EXIT
               # This is a one-shot build checkout; skip installing contributor-only Git hooks.
               mkdir -p build
               touch build/set-hook
