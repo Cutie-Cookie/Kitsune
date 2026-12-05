@@ -328,3 +328,12 @@ Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
 - Identified repeat-run time sinks: no persistent Gradle home, source archives re-downloaded on fresh runners, Fedora toolchain image rebuilt on every run, and Gecko mozconfig explicitly disables ccache and Cargo incremental compilation.
 - Recommended order: cache external/downloads and Gradle user home; build and digest-pin a GHCR toolchain image; evaluate Mozilla sccache with bounded trusted-branch cache; add per-stage timing and failure-log artifacts.
 - No speed optimizations were applied; no changes to Gecko, security hardening, release flags, or ABI configuration.
+
+
+## 2026-12-05 — CI diagnostics and cache validation plan
+
+- The workflow now caches only `build/home/.gradle`, using a version/build-script-derived key and a trusted `dev` workflow trigger. Confirm the first run creates the cache and a later run restores it; a cache miss on the first run is expected.
+- The source downloader deletes its temporary `IRONFOX_DOWNLOADS` directory at the end of source acquisition, so that directory is deliberately not cached.
+- The workflow now emits per-stage UTC timestamps/durations and saves the container output to a failure-only artifact (`Kitsune-arm64-build-log`, three-day retention).
+- After APK creation, the workflow inspects native library directory names and rejects the APK unless the only packaged ABI is exactly `arm64-v8a`. The build invocation remains `./scripts/build.sh arm64`; no other ABI or bundle is requested.
+- Workflow commits: `74c01c1f9e9a40567295485bf660f735661dc9eb`, `bdf4c70d03ac746493106077493f0ee2c9529019`. Run #26 (`47529156191`) was pending at documentation time; no runtime validation is claimed.
