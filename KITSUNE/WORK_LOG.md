@@ -286,3 +286,47 @@ These are names only. No GitHub repository secrets were created, and the current
 - Adapt inherited CI configuration to use Kitsune paths/alias and provide password files from secrets; do not reuse IronFox keystore paths or alias.
 - Create a first-party GitHub Actions build/sign workflow before expecting GitHub secrets to participate in CI.
 - Perform a controlled signing test on a non-distributed build and verify the APK certificate with `apksigner verify --print-certs` before any public release.
+
+
+## 2026-12-05 — GitHub signing-secret confirmation and ARM64 build readiness review
+
+### Starting state
+
+- Repository: `Cutie-Cookie/Kitsune`.
+- Source branch: `dev`, verified head `f417b3366b1a4720d34f6ccf358fc8ef411b408c`.
+- Planning branch: `kitsune/plan`, verified head before this update `cf33fa02680343fb4cf5c28cf3c2bbb72b0cf917`.
+- Pinned Gecko/Fenix source remains 161.0.1 at `33d569888c777e03a147c8318550602589eca55d`.
+
+### User-confirmed signing configuration
+
+- User confirmed all four GitHub Actions repository secrets are now configured: `KITSUNE_ANDROID_KEYSTORE_BASE64`, `KITSUNE_ANDROID_KEYSTORE_PASSWORD`, `KITSUNE_ANDROID_KEY_ALIAS`, and `KITSUNE_ANDROID_KEY_PASSWORD`.
+- The generated keystore is PKCS12 (`.p12`), not JKS. The Base64 secret therefore contains PKCS12 bytes. The alias is `kitsune-release`.
+- No secret values were requested, read, or recorded.
+
+### Source inspection
+
+Inspected on `dev` without modifying source files:
+
+- `scripts/build.sh`: accepts `arm64` and invokes the signing stage after a successful Fenix build when signing is enabled.
+- `scripts/sign.sh`: uses `apksigner` for APKs and Bundletool for APK sets; APK signing does not explicitly select `PKCS12` today.
+- `scripts/env_common.sh`: signing is enabled only when all four inherited `IRONFOX_ANDROID_*` path/alias variables are supplied.
+- `scripts/env_ci.sh`: still hardcodes IronFox keystore paths and alias `ironfox`.
+- `scripts/ci-build.sh`: rejects Fenix CI builds unless the repository matches the upstream IronFox official repository; its existing secret-preparation path is therefore not reusable as-is for Kitsune.
+- `.gitlab-ci.yml`: inherited pipeline includes multi-architecture GeckoView matrix and a Fenix `bundle` job; neither matches the requested ARM64-only device APK build.
+- `Containerfile` and `scripts/run-container.sh`: the inherited Fedora build container is available as the recommended isolation path.
+- `scripts/build-if.sh`: `arm64` maps to `arm64-v8a`; `bundle` deliberately includes `arm64-v8a`, `armeabi-v7a`, and `x86_64`.
+- `KITSUNE/TESTING.md`: estimates approximately 50 GB free disk space per build variant.
+
+### Build attempt and blocker
+
+- The available execution container reports 30 GB total disk, has neither Docker nor Podman installed, and cannot resolve `github.com` for source acquisition.
+- The repository has no `.github/workflows/` workflow. Configured secrets alone do not create a runner or trigger a build.
+- The available GitHub integration exposes workflow-run inspection and rerun operations, but no workflow-dispatch operation. No first-party workflow was added or triggered during this session.
+- **No source build, prebuild, APK compilation, APK signing, or device test was run.** This is an environment/infrastructure blocker, not a build failure.
+
+### Decision and next work
+
+- Set the default device build target to `arm64` / `arm64-v8a` only. Do not use `bundle` for the normal device APK because it is multi-ABI.
+- Next engineering task: implement a first-party GitHub Actions workflow that runs on a runner with adequate free disk and time; securely decodes the PKCS12 secret into a temporary `.p12`; creates temporary password files; supplies the existing `IRONFOX_ANDROID_*` variables with alias `kitsune-release`; explicitly sets `apksigner --ks-type PKCS12`; and verifies the produced APK certificate fingerprint.
+- Bundletool PKCS12 handling must be verified against the exact pinned JDK/Bundletool before attempting an AAB/APKS flow. The immediate target is the ARM64 APK, not a bundle.
+- Keep all signing material outside Git and clean it from the runner after the job.
