@@ -63,12 +63,19 @@ jobs:
           KITSUNE_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.KITSUNE_ANDROID_KEYSTORE_PASSWORD }}
           KITSUNE_ANDROID_KEY_ALIAS: ${{ secrets.KITSUNE_ANDROID_KEY_ALIAS }}
           KITSUNE_ANDROID_KEY_PASSWORD: ${{ secrets.KITSUNE_ANDROID_KEY_PASSWORD }}
+          KITSUNE_SAFE_BROWSING_API_KEY: ${{ secrets.KITSUNE_SAFE_BROWSING_API_KEY }}
         run: |
           set -euo pipefail
+          restore_workspace_ownership() {
+            sudo chown -R "$(id -u):$(id -g)" "$GITHUB_WORKSPACE"
+          }
+          trap restore_workspace_ownership EXIT
+
           : "${KITSUNE_ANDROID_KEYSTORE_BASE64:?Missing KITSUNE_ANDROID_KEYSTORE_BASE64}"
           : "${KITSUNE_ANDROID_KEYSTORE_PASSWORD:?Missing KITSUNE_ANDROID_KEYSTORE_PASSWORD}"
           : "${KITSUNE_ANDROID_KEY_ALIAS:?Missing KITSUNE_ANDROID_KEY_ALIAS}"
           : "${KITSUNE_ANDROID_KEY_PASSWORD:?Missing KITSUNE_ANDROID_KEY_PASSWORD}"
+          : "${KITSUNE_SAFE_BROWSING_API_KEY:?Missing KITSUNE_SAFE_BROWSING_API_KEY}"
           if [[ "$KITSUNE_ANDROID_KEY_ALIAS" != "kitsune-release" ]]; then
             echo "::error::Unexpected Kitsune signing alias."
             exit 1
@@ -81,6 +88,7 @@ jobs:
             --env KITSUNE_ANDROID_KEYSTORE_PASSWORD \
             --env KITSUNE_ANDROID_KEY_ALIAS \
             --env KITSUNE_ANDROID_KEY_PASSWORD \
+            --env KITSUNE_SAFE_BROWSING_API_KEY \
             kitsune-builder:ci \
             /bin/bash -euo pipefail -c '
               umask 077
@@ -90,12 +98,14 @@ jobs:
               printf "%s" "$KITSUNE_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$signing_dir/kitsune-release.p12"
               printf "%s" "$KITSUNE_ANDROID_KEYSTORE_PASSWORD" > "$signing_dir/keystore-password.txt"
               printf "%s" "$KITSUNE_ANDROID_KEY_PASSWORD" > "$signing_dir/key-password.txt"
-              chmod 600 "$signing_dir/kitsune-release.p12" "$signing_dir/keystore-password.txt" "$signing_dir/key-password.txt"
+              printf "%s" "$KITSUNE_SAFE_BROWSING_API_KEY" > "$signing_dir/safe-browsing-api-key.txt"
+              chmod 600 "$signing_dir/kitsune-release.p12" "$signing_dir/keystore-password.txt" "$signing_dir/key-password.txt" "$signing_dir/safe-browsing-api-key.txt"
 
               export IRONFOX_ANDROID_KEYSTORE="$signing_dir/kitsune-release.p12"
               export IRONFOX_ANDROID_KEYSTORE_PASS_FILE="$signing_dir/keystore-password.txt"
               export IRONFOX_ANDROID_KEYSTORE_KEY_ALIAS="$KITSUNE_ANDROID_KEY_ALIAS"
               export IRONFOX_ANDROID_KEYSTORE_KEY_PASS_FILE="$signing_dir/key-password.txt"
+              export IRONFOX_SB_GAPI_KEY_FILE="$signing_dir/safe-browsing-api-key.txt"
               # This is a one-shot build checkout; skip installing contributor-only Git hooks.
               mkdir -p build
               touch build/set-hook
