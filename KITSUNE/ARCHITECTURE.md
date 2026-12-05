@@ -115,3 +115,16 @@ GitHub's current standard runner reference lists public-repository Ubuntu runner
 - Run #29 (`47546861904`) on commit `c1bf51003ea52094c64ed42b016072fefbc4b3d4` was still in progress during this investigation.
 - No source workflow changes were made during this investigation so that the active run would not be cancelled.
 - Next implementation order: correct the Gradle/Cargo cache paths; version and pin the builder image; then prototype sccache and measure the cold and warm builds. Revisit a multi-job GeckoView/Fenix handoff only as a separate source/build-script change with ARM64-only validation.
+
+
+## Hosted ARM64 runner interruption response — 2026-12-05
+
+Run #29 (GitHub Actions run `47546861904`, source commit `c1bf51003ea52094c64ed42b016072fefbc4b3d4`) failed after approximately 2h. GitHub annotated the job: "The hosted runner lost communication with the server." The main step remained reported as in progress, post-failure artifact steps did not execute, and job-log retrieval returned `BlobNotFound`. The only available build-step log excerpt ended with `Terminated` while Gecko native compilation/linking was active. Rust had completed an optimized build. No compiler diagnostic, explicit OOM message, or container exit status was available. This is evidence of runner/process interruption, not proof of OOM.
+
+The workflow was restructured into distinct GitHub Actions steps while retaining one persistent container and one shared workspace. This exposes separate source acquisition, prebuild, compilation/signing, and APK verification boundaries without transferring the large Gecko tree between fresh hosted runners.
+
+Runner resource headroom is now deliberately larger: Docker is limited to 3 CPUs, 12 GiB RAM, and 14 GiB combined RAM+swap on the standard 4-vCPU/16-GiB runner. This is a controlled mitigation for possible host starvation, not a confirmed root-cause fix. If the container reaches its own memory limit, the host should retain more capacity to report the failure and upload diagnostics.
+
+The dependency cache now targets the actual inherited locations from `scripts/env_common.sh`: `build/.gradle`, `build/gradle/cache`, `build/.cargo/registry`, and `build/.cargo/git`. The previous `build/home/.gradle` path was not the configured Gradle user home. No source trees, Gecko object directories, Maven-local outputs, credentials, or signing files are cached.
+
+Failure diagnostics include the build-step log, host memory/disk snapshots, Docker stats, and final container state including `OOMKilled`, exit code, configured memory, and CPU quota. A hosted-runner communication loss may still prevent later steps and artifact upload; this workflow change improves stage visibility and host headroom but cannot guarantee recovery from total VM loss.
