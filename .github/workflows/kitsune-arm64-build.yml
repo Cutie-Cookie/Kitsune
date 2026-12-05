@@ -205,6 +205,7 @@ jobs:
         if: always()
         shell: bash
         run: |
+          mkdir -p build
           {
             date -u
             docker inspect kitsune-arm64-build --format 'ContainerExitCode={{.State.ExitCode}} OOMKilled={{.State.OOMKilled}} Error={{.State.Error}} MemoryLimit={{.HostConfig.Memory}} CpuQuota={{.HostConfig.CpuQuota}}' 2>&1 || true
