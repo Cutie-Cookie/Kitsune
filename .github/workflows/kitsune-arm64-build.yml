@@ -66,10 +66,13 @@ jobs:
           KITSUNE_SAFE_BROWSING_API_KEY: ${{ secrets.KITSUNE_SAFE_BROWSING_API_KEY }}
         run: |
           set -euo pipefail
-          restore_workspace_ownership() {
+          signing_dir="$(mktemp -d /tmp/kitsune-signing.XXXXXX)"
+          umask 077
+          restore_workspace_ownership_and_secrets() {
             sudo chown -R "$(id -u):$(id -g)" "$GITHUB_WORKSPACE"
+            rm -rf "$signing_dir"
           }
-          trap restore_workspace_ownership EXIT
+          trap restore_workspace_ownership_and_secrets EXIT
 
           : "${KITSUNE_ANDROID_KEYSTORE_BASE64:?Missing KITSUNE_ANDROID_KEYSTORE_BASE64}"
           : "${KITSUNE_ANDROID_KEYSTORE_PASSWORD:?Missing KITSUNE_ANDROID_KEYSTORE_PASSWORD}"
@@ -81,40 +84,33 @@ jobs:
             exit 1
           fi
 
-          # The inherited environment bootstrap creates build/path before get_sources.sh
-          # reaches the in-container setup. Prepare writable directories as the runner.
+          # Store signing material outside the checkout; expose it to the container read-only.
+          printf "%s" "$KITSUNE_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$signing_dir/kitsune-release.p12"
+          printf "%s" "$KITSUNE_ANDROID_KEYSTORE_PASSWORD" > "$signing_dir/keystore-password.txt"
+          printf "%s" "$KITSUNE_ANDROID_KEY_PASSWORD" > "$signing_dir/key-password.txt"
+          printf "%s" "$KITSUNE_SAFE_BROWSING_API_KEY" > "$signing_dir/safe-browsing-api-key.txt"
+          chmod 600 "$signing_dir/"*
+
+          # The inherited environment bootstrap creates build/path before get_sources.sh.
           mkdir -p "$GITHUB_WORKSPACE/build/home"
           touch "$GITHUB_WORKSPACE/build/set-hook"
 
           docker run --rm \
             --user "$(id -u):$(id -g)" \
             --volume "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" \
+            --volume "$signing_dir:$signing_dir:ro" \
             --workdir "$GITHUB_WORKSPACE" \
             --env "IRONFOX_ROOT=$GITHUB_WORKSPACE" \
             --env "IRONFOX_BUILD=$GITHUB_WORKSPACE/build" \
             --env "HOME=$GITHUB_WORKSPACE/build/home" \
-            --env KITSUNE_ANDROID_KEYSTORE_BASE64 \
-            --env KITSUNE_ANDROID_KEYSTORE_PASSWORD \
-            --env KITSUNE_ANDROID_KEY_ALIAS \
-            --env KITSUNE_ANDROID_KEY_PASSWORD \
-            --env KITSUNE_SAFE_BROWSING_API_KEY \
+            --env "IRONFOX_ANDROID_KEYSTORE=$signing_dir/kitsune-release.p12" \
+            --env "IRONFOX_ANDROID_KEYSTORE_PASS_FILE=$signing_dir/keystore-password.txt" \
+            --env "IRONFOX_ANDROID_KEYSTORE_KEY_ALIAS=$KITSUNE_ANDROID_KEY_ALIAS" \
+            --env "IRONFOX_ANDROID_KEYSTORE_KEY_PASS_FILE=$signing_dir/key-password.txt" \
+            --env "IRONFOX_SB_GAPI_KEY_FILE=$signing_dir/safe-browsing-api-key.txt" \
             kitsune-builder:ci \
             /bin/bash -euo pipefail -c '
               umask 077
-              signing_dir="$(mktemp -d /tmp/kitsune-signing.XXXXXX)"
-              trap '\''rm -rf "$signing_dir"'\'' EXIT
-
-              printf "%s" "$KITSUNE_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$signing_dir/kitsune-release.p12"
-              printf "%s" "$KITSUNE_ANDROID_KEYSTORE_PASSWORD" > "$signing_dir/keystore-password.txt"
-              printf "%s" "$KITSUNE_ANDROID_KEY_PASSWORD" > "$signing_dir/key-password.txt"
-              printf "%s" "$KITSUNE_SAFE_BROWSING_API_KEY" > "$signing_dir/safe-browsing-api-key.txt"
-              chmod 600 "$signing_dir/kitsune-release.p12" "$signing_dir/keystore-password.txt" "$signing_dir/key-password.txt" "$signing_dir/safe-browsing-api-key.txt"
-
-              export IRONFOX_ANDROID_KEYSTORE="$signing_dir/kitsune-release.p12"
-              export IRONFOX_ANDROID_KEYSTORE_PASS_FILE="$signing_dir/keystore-password.txt"
-              export IRONFOX_ANDROID_KEYSTORE_KEY_ALIAS="$KITSUNE_ANDROID_KEY_ALIAS"
-              export IRONFOX_ANDROID_KEYSTORE_KEY_PASS_FILE="$signing_dir/key-password.txt"
-              export IRONFOX_SB_GAPI_KEY_FILE="$signing_dir/safe-browsing-api-key.txt"
               # This is a one-shot build checkout; skip installing contributor-only Git hooks.
               mkdir -p build
               touch build/set-hook
