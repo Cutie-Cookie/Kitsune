@@ -446,3 +446,14 @@ Inspected on `dev` without modifying source files:
 - URL: https://github.com/Cutie-Cookie/Kitsune/actions/runs/47458203646
 - Last checked: job active; checkout completed and runner disk reclamation was in progress. Fedora image build and the source/prebuild/compile/sign step were pending.
 - No APK exists yet. Continue monitoring and diagnose any new failure before retrying.
+
+
+### Third-run progress update
+
+- Workflow commit: `ca349b5f045167c4da01f81a9c2ef132095f9203`.
+- Run #3: `47458203646`, job `145476903781`.
+- Run URL: https://github.com/Cutie-Cookie/Kitsune/actions/runs/47458203646
+- Runner disk reclamation completed successfully.
+- Fedora toolchain container image build completed successfully.
+- Combined source acquisition, prebuild, ARM64 compilation, and signing step is now in progress.
+- The run has passed the two workflow-infrastructure stages. The combined build step has not yet completed; no APK or signing result is confirmed.
