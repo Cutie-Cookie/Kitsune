@@ -263,3 +263,12 @@ Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
 - Run #14 (`47503513030`) validated the mounted key file but failed when the temporary `env_override.sh` referenced `KITSUNE_SAFE_BROWSING_KEY_FILE` in a shell where it was unset. This was an override expansion issue, not a missing host secret or mount.
 - Workflow commit `ce87fb01ab1fac578b61c6bca4beba9d501e8209` now writes the validated mount path as a shell-quoted literal using Bash `printf %q`. The key contents remain in the external read-only temporary mount. The in-container override is mode 600 and removed on exit.
 - Pending fresh-run validation: Safe Browsing key acceptance, ARM64 compilation, APK signing fingerprint, and artifact upload.
+
+
+## 2026-12-05 — Safe Browsing workflow host-side override correction
+
+- Run #15 failed before Docker because nested single-quote parsing caused the host runner to expand unset `IRONFOX_ROOT`; the Actions log showed `KITSUNE_SAFE_BROWSING_API_KEY` was present (masked).
+- The workflow now creates the temporary `env_override.sh` on the host before container startup. It contains only a shell-quoted path to the mounted key file, is mode 600, and is removed by the host EXIT cleanup. The secret value itself remains in the external mode-600 temporary file mounted read-only.
+- Final workflow commit: `5600bd0cf95c50976840d963d2c9367d40de369b`.
+- Run #17: https://github.com/Cutie-Cookie/Kitsune/actions/runs/47508687095. Pending runtime validation. Run #16 used an intermediate workflow commit and is not the final-script verification.
+- Required remaining checks: successful first environment bootstrap with Safe Browsing path validation, source acquisition, prebuild, ARM64 compilation, APK package/ABI verification, apksigner certificate fingerprint verification, and artifact upload.
