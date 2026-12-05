@@ -83,3 +83,12 @@ Priorities are ordered by dependencies, not by visual appeal.
 - Corrected `scripts/build-if.sh` on `dev` in commit `7dc8d5a8091083a0cd1961954cfd1a4f62cad35f`, allowing the two Kitsune channel names without changing release channel, package ID, ABI selection, or signing checks.
 - Workflow trigger commit: `4e1fe2ffdf23013d40ba74f5e9f51cd9728c5f4f`.
 - Next: monitor the new run, diagnose any further failure, then inspect the downloaded APK's package ID, sole ABI, release certificate fingerprint, and SHA-256. No APK has yet been produced; no release should be published.
+
+
+### ARM64 GitHub Actions recovery — 2026-12-05
+
+- [x] Add the Safe Browsing API-key repository secret to the workflow contract and provide it to the inherited build as a protected temporary key file (source commit `f02c60789df134fab4517ce7e133a4f67350c9ab`).
+- [x] Restore runner workspace ownership after the root-running Docker build, including failure exits, to prevent host-side permission errors.
+- [ ] Verify the new workflow run starts on `dev`, then complete source acquisition, prebuild, ARM64 compile, signing, fingerprint check, and artifact upload.
+- [ ] Verify downloaded APK package ID, ABI, signing fingerprint, and SHA-256 before handoff.
+- The latest previous run failed before source acquisition because Docker left workspace paths root-owned. The previous attempt also identified the missing Safe Browsing key path. The new correction addresses both; it has not yet been runtime-tested.
