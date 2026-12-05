@@ -150,3 +150,11 @@ Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
 - The workflow file was syntax-checked locally: YAML parsed and both host/container Bash scripts passed `bash -n`. This is not an execution/build test.
 - Workflow commit: `141422c6327c48d273ec0b23e0fcfb678730cbba`.
 - The GitHub connector can create/update repository files and inspect workflow runs, but it exposes no workflow-dispatch action. No run was visible for this commit when checked. Because API-created commits may not dispatch push workflows, manually start it from GitHub Actions if no run appears: select “Kitsune ARM64 Android build”, branch `dev`, then “Run workflow”.
+
+
+### First ARM64 workflow run — 2026-12-05
+
+- GitHub Actions run `47456694444` (run #1) started for workflow commit `141422c6327c48d273ec0b23e0fcfb678730cbba`.
+- Live URL: `https://github.com/Cutie-Cookie/Kitsune/actions/runs/47456694444`.
+- At the last status check, job setup and checkout succeeded; `Reclaim runner disk space` was still in progress. Container build, source acquisition, prebuild, APK compilation/signing, and artifact upload had not started yet.
+- This is an in-progress run, not a build result. Inspect the run again before reporting success/failure or distributing an APK.
