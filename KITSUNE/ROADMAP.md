@@ -117,3 +117,7 @@ Priorities are ordered by dependencies, not by visual appeal.
 - [ ] Build and digest-pin a versioned Fedora builder image in GHCR after the current workflow changes are validated.
 - [ ] Evaluate Mozilla sccache without changing release optimization or hardening flags.
 - Source archive caching is intentionally not planned: the current downloader removes its temporary archive staging directory after source acquisition.
+
+
+- [x] Cancel superseded ARM64 workflow runs automatically through the concurrency group (`cancel-in-progress: true`).
+- [ ] Verify the latest commit supersedes runs #25 and #26 and complete a single current ARM64 run.
