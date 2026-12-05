@@ -92,3 +92,10 @@ Priorities are ordered by dependencies, not by visual appeal.
 - [ ] Verify the new workflow run starts on `dev`, then complete source acquisition, prebuild, ARM64 compile, signing, fingerprint check, and artifact upload.
 - [ ] Verify downloaded APK package ID, ABI, signing fingerprint, and SHA-256 before handoff.
 - The latest previous run failed before source acquisition because Docker left workspace paths root-owned. The previous attempt also identified the missing Safe Browsing key path. The new correction addresses both; it has not yet been runtime-tested.
+
+
+### ARM64 workflow root-path fix — 2026-12-05
+
+- [x] Explicitly set `IRONFOX_ROOT=/app` in the Fedora build container so inherited scripts do not resolve workspace paths against the runner host.
+- [ ] Confirm the replacement run passes environment setup and source acquisition, then completes prebuild, ARM64 compilation, signature verification, and artifact upload.
+- Correction commit: `4e4f779fd949c11c409943eb03020cc2ec511d0d`. No APK from run `47498533988`.
