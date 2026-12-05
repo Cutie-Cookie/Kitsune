@@ -201,3 +201,10 @@ Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
 - The container currently runs as root and bind-mounts the GitHub workspace. A host-shell EXIT trap now runs `sudo chown -R "$(id -u):$(id -g)" "$GITHUB_WORKSPACE"` after Docker exits so workspace files remain accessible to later host steps, even when the build fails.
 - Workflow correction commit: `f02c60789df134fab4517ce7e133a4f67350c9ab`.
 - Static read-back confirms the wiring and cleanup/ownership trap. Runtime validation is pending. Do not treat this as proof that Google accepted the key, that the build passed, or that signing succeeded.
+
+
+### Corrected ARM64 run — 2026-12-05
+
+- Run `47498533988`, job `145607069992`, source commit `f02c60789df134fab4517ce7e133a4f67350c9ab`.
+- GitHub Actions accepted and started the corrected workflow; setup and checkout succeeded. Runner disk reclamation is currently in progress.
+- Build stages, signing verification, and artifact upload remain pending. No APK is available yet.
