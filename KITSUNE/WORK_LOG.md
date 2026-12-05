@@ -508,3 +508,20 @@ Inspected on `dev` without modifying source files:
 - Run URL: https://github.com/Cutie-Cookie/Kitsune/actions/runs/47498533988
 - Job setup and checkout succeeded. Runner disk reclamation is in progress; Fedora image build and the source/prebuild/compile/sign step have not started at the latest check.
 - This confirms the corrected workflow was accepted and queued. It does not yet establish that disk preflight, source acquisition, prebuild, compilation, signing, or artifact upload will succeed.
+
+
+## 2026-12-05 — Diagnose and correct container build-root resolution
+
+### Failed run diagnosis
+- Run `47498533988`, job `145607069992`, failed in the combined source/prebuild/build step before source acquisition. Runner disk reclamation and Fedora image creation succeeded.
+- Logs show the inherited environment setup detected Linux/Ubuntu and attempted to create `/home/runner/work/Kitsune/Kitsune/build`, then failed creating the build directory and ADB link with permission denied.
+- The workflow mounted the checkout at `/app` but did not explicitly set inherited `IRONFOX_ROOT`. The environment bootstrap can reuse an already-set root path, so it must be pinned to the container mount point rather than relying on path discovery across the bind mount. The prior EXIT ownership trap did not fix this earlier failure point.
+
+### Corrective change
+- Source commit `4e4f779fd949c11c409943eb03020cc2ec511d0d` — `fix: pin build root inside container workspace`.
+- Added Docker environment setting `IRONFOX_ROOT=/app` to ensure all inherited scripts resolve build, source, and output directories under the mounted container workspace. This prevents accidental use of the runner-host absolute path from inside the container.
+- Kept Safe Browsing key handling, temporary signing material, ownership restoration, source pin, prebuild, ARM64-only target, signing fingerprint check, and artifact-only behavior unchanged.
+
+### Validation and next run
+- Workflow file was read back after commit; runtime confirmation is pending.
+- The commit should trigger a new `dev` push workflow. Inspect run `47498533988`'s replacement before claiming progress. No APK was produced by the failed run.
