@@ -163,3 +163,6 @@ The keystore and its Base64 representation are generated deliverables, not repos
 
 
 | `.github/workflows/kitsune-arm64-build.yml` | Adds a trusted-branch Gradle user-home cache, timed source/prebuild/ARM64 build stages, failure-only build-log artifact, and a strict APK check that rejects native ABIs other than `arm64-v8a`. Commits `74c01c1f9e9a40567295485bf660f735661dc9eb` and `bdf4c70d03ac746493106077493f0ee2c9529019`. |
+
+
+- Workflow concurrency is configured with `cancel-in-progress: true`, so new commits supersede stale ARM64 builds instead of allowing multiple expensive revisions to run concurrently. Source commit `546e5c8eda7db0cc3e0a1450d1935aa20d0197d5`.
