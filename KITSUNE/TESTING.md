@@ -243,3 +243,9 @@ Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
 - Run #10 (`47500528561`) passed source acquisition and prebuild, then failed before Gecko compilation because `IRONFOX_SB_GAPI_KEY_FILE` did not resolve to a valid file during build environment validation.
 - Workflow commit `093690061045079eda61b96083e049e5ad7a8913` moves temporary secret-file creation to the Actions host, mounts the directory read-only, and passes the exact key-file path directly to Docker as `IRONFOX_SB_GAPI_KEY_FILE`.
 - Runtime validation remains pending. Confirm the next run passes Safe Browsing file validation and later verify the APK package, ABI, signature fingerprint, and artifact checksum. No APK from run #10 is available.
+
+
+## 2026-12-05 — Safe Browsing path propagation: second follow-up
+- Run #11 (`47501484996`) still failed after prebuild because the post-build environment reload could not validate `IRONFOX_SB_GAPI_KEY_FILE`. Source acquisition and prebuild completed; no APK was generated.
+- Workflow commit `453e50c3c6604f1603c86db5e1f6cb9b3615db84` passes the mounted key path as `KITSUNE_SAFE_BROWSING_KEY_FILE`, explicitly exports it to `IRONFOX_SB_GAPI_KEY_FILE` in the main container shell, and checks the file is non-empty/readable before running build scripts.
+- Next run must prove the path is visible at the early preflight and remains valid through the final `env.sh` reload. Then verify compilation, APK signature fingerprint, ABI, package ID, and uploaded artifact.
