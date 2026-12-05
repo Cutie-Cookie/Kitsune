@@ -802,3 +802,18 @@ Inspected on `dev` without modifying source files:
 
 ### Next step
 - Refactor the workflow so source acquisition, prebuild, and compile/sign appear as separate Actions steps, and add periodic host/container memory, swap, disk, and Docker resource telemetry. Keep the pinned source and exact `./scripts/build.sh arm64` invocation. Then run one instrumented attempt and inspect the resulting stage/resource evidence before changing compiler or runner settings.
+
+
+## 2026-12-05 — ARM64 runner interruption investigation and resource diagnostics
+
+- Source branch before changes: `dev` at `546e5c8eda7db0cc3e0a1450d1935aa20d0197d5`.
+- Investigated run #27: `47529265324`, job `145702651809`, source commit `546e5c8eda7db0cc3e0a1450d1935aa20d0197d5`. The job ran from `2026-12-05T14:13:26Z` to `16:13:34Z` (about two hours) and concluded failure.
+- GitHub's job metadata still marks the combined source/prebuild/compile/sign step as `in_progress`; subsequent diagnostic and APK upload steps remained pending. The job-log endpoint returned HTTP 404 / `BlobNotFound`, and the run artifact list contained no artifacts. Therefore the exact failing command and cause remain unknown. This is consistent with the runner or job being interrupted before normal step completion, but does not prove why it happened.
+- Compared run #24 (`47517852993`): it shows the same pattern — job conclusion failure, main step left `in_progress`, later steps pending, and unavailable logs. No specific compiler, Gradle, signing, or source error can be attributed to either run.
+- Read GitHub's current Actions limits documentation: standard hosted jobs have a six-hour execution ceiling; the workflow already requests six hours. Increasing the timeout is not a supported diagnosis for these two-hour interruptions.
+- Inspected `.github/workflows/kitsune-arm64-build.yml`, `Containerfile`, `scripts/build.sh`, `scripts/build-if.sh`, and `configs/mozconfigs/build.mozconfig`. The build runs inside one long-lived Docker command. The host runner's memory use and Docker container OOM state were not being recorded.
+- Workflow commit `c1d3dd1d25978553e8cd9f15f065e22e10a85071`: added a 14 GiB Docker memory ceiling (reserving approximately 2 GiB on the standard 16 GiB public Ubuntu runner), one-minute host/container resource telemetry, and container exit/OOM inspection. Failure diagnostics now include both `build/kitsune-build.log` and `build/kitsune-resource.log`.
+- Follow-up workflow formatting correction: `c1bf51003ea52094c64ed42b016072fefbc4b3d4`.
+- Run #28 (`47546840556`) was triggered by the intermediate workflow commit; run #29 (`47546861904`) was triggered by the corrected workflow commit and is the intended validation run. The newer run supersedes the intermediate one under the workflow's concurrency policy.
+- Static inspection confirms the only build command remains `./scripts/build.sh arm64`; no ARMv7, x86_64, universal APK, or bundle target was added. Signing, Safe Browsing, release settings, Gecko hardening, and package IDs were not changed.
+- No APK, successful compilation, signature verification, or successful artifact upload is claimed. Next: inspect run #29's stage status, resource log, build log, and any uploaded artifact. If it fails, use the new telemetry to distinguish container OOM from a runner/infrastructure interruption before changing build settings.
