@@ -617,3 +617,19 @@ Inspected on `dev` without modifying source files:
 ### Validation and status
 - Workflow change committed; automatic run triggered by push. Awaiting run ID and runtime result.
 - This is a diagnostic hardening change; it is not yet proven to fix the underlying failure. No build/signing success is claimed.
+
+
+## 2026-12-05 — Safe Browsing override hook and run #12 diagnosis
+
+### Run #12 failure
+- Run `47502348059`, job `145618966147`, source commit `453e50c3c6604f1603c86db5e1f6cb9b3615db84`, failed after source acquisition and prebuild. The mounted key file passed the early non-empty/readable preflight, but the inherited Gecko build validation later received an empty/default Safe Browsing path. No APK was compiled, signed, or uploaded.
+- Inspected the complete failed job log plus `scripts/env.sh`, `scripts/env_common.sh`, `scripts/build.sh`, `scripts/build-if.sh`, and `scripts/utilities.sh`. The supported override mechanism is `env_override.sh`, sourced by `env_common.sh` before defaults are applied. The previous workflow's direct shell export was not retained as a valid value at the Gecko build validation point.
+
+### Workflow correction on dev
+- Intermediate commit `6e31985f5c1f755556817e663a07c4f477441d6c` added a temporary, mode-600 root `env_override.sh` in the container to set `IRONFOX_SB_GAPI_KEY_FILE` from the mounted path. Its heredoc form was immediately replaced before the next queued build.
+- Commit `35cd27aadd0cfb4e8f3b992c34bfc37c4d0de33f` writes that temporary override with quoted `printf` arguments, avoiding heredoc indentation ambiguity. It refuses to overwrite an unexpected pre-existing override and removes the temporary file with an EXIT trap. The key itself remains in the read-only mounted temp directory outside Git.
+- Run #13 (`47503487437`) was triggered by the intermediate commit; run #14 (`47503513030`) is queued for the corrected commit. Verify the run #14 checkout SHA and early build logs before assessing the fix.
+
+### Validation and remaining risks
+- Read back the workflow and confirmed the final script creates the override using `printf`, sets restrictive permissions, and removes it on exit.
+- Run #12 produced no APK. Run #13 uses the intermediate workflow revision and is not the validation run for the final script. Run #14 must prove Safe Browsing validation, compilation, signing fingerprint, ARM64 APK presence, and artifact upload.
