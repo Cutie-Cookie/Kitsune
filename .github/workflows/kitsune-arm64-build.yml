@@ -85,6 +85,7 @@ jobs:
             --volume "$GITHUB_WORKSPACE:/app" \
             --workdir /app \
             --env IRONFOX_ROOT=/app \
+            --env IRONFOX_BUILD=/app/build \
             --env KITSUNE_ANDROID_KEYSTORE_BASE64 \
             --env KITSUNE_ANDROID_KEYSTORE_PASSWORD \
             --env KITSUNE_ANDROID_KEY_ALIAS \
