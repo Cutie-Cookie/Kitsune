@@ -103,3 +103,28 @@ This was static resource-reference coverage; pinned-shortcut creation and icon d
 - Moved the original asset into the A-C overlay as a `drawable-nodpi` bitmap and overlaid the same resource name with a layer-list constrained to 24dp.
 - Confirmed the A-C overlay is applied by `prepare_ac()` after source preparation, so the replacement reaches the Android Components icons module without editing Fenix notification code.
 - No prebuild, Gradle resource merge, APK/AAB build, emulator, or physical-device test was run. The bitmap is not alpha-trimmed/resampled; runtime sizing, tint, and contrast remain to be checked on Android 13.
+
+
+## Android signing setup and validation
+
+The inherited signing implementation is a post-build signing stage in `scripts/sign.sh`, using Android SDK `apksigner` for APKs and Bundletool for AAB/APKS output. It is not currently configured through a Fenix Gradle signing block.
+
+The existing shell interface requires:
+- `IRONFOX_ANDROID_KEYSTORE`: path to the PKCS12 keystore.
+- `IRONFOX_ANDROID_KEYSTORE_PASS_FILE`: path to a one-line keystore-password file.
+- `IRONFOX_ANDROID_KEYSTORE_KEY_ALIAS`: `kitsune-release`.
+- `IRONFOX_ANDROID_KEYSTORE_KEY_PASS_FILE`: path to a one-line key-password file.
+
+PKCS12 uses the same password for the keystore and private key. Separate password files may contain the same one-line value. Do not place either password file or the keystore in Git.
+
+Reserved GitHub Actions secret names (not yet created or consumed by a workflow):
+`KITSUNE_ANDROID_KEYSTORE_BASE64`, `KITSUNE_ANDROID_KEYSTORE_PASSWORD`, `KITSUNE_ANDROID_KEY_ALIAS`, and `KITSUNE_ANDROID_KEY_PASSWORD`.
+
+The current repository contains `.gitlab-ci.yml` and `scripts/env_ci.sh`, but no `.github/workflows/` directory. The inherited `env_ci.sh` still points to IronFox-named paths and alias `ironfox`; it must be adapted before it can be used for Kitsune CI. GitHub secrets do not automatically populate the file paths expected by the current shell scripts.
+
+### Signing-key generation checks — 2026-12-05
+
+- Generated a PKCS12 keystore outside the repository with alias `kitsune-release`, RSA-4096, SHA256withRSA, and 10,000-day certificate validity.
+- Verified the keystore can be opened with its generated password and the alias resolves to a `PrivateKeyEntry`.
+- Base64-encoded the keystore, decoded it again, and compared the decoded bytes with the original; exact round-trip passed.
+- No APK/AAB was signed. No application build, source acquisition, prebuild, Gradle compilation, CI workflow, or device test was run.
