@@ -379,3 +379,14 @@ Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
 - GitHub public-repository standard Ubuntu runners are documented as 4 vCPU/16 GB RAM/14 GB SSD and free/unlimited on public repositories. Larger runners are paid even for public repositories; 8-core/32-GB and 16-core/64-GB options exist but require eligible plans. Do not change runner size without checking account plan and cost.
 - Active run #29 (`47546861904`) was in progress during this investigation; no source changes were made so it could continue.
 - Static research only. No cache-path fix, builder-image migration, sccache integration, multi-job handoff, or successful build has been performed yet.
+
+
+## Runner interruption recovery validation — 2026-12-05
+
+- Run #29 annotation explicitly reports hosted runner communication loss. Its only available build-step log ends at `Terminated`; the job metadata leaves the long build step in progress and GitHub log download returned `BlobNotFound`. No explicit OOM or compiler error is present.
+- Workflow commit `96d32b2c8846fc817bf9b784f296a3dba1030cd1` separates source acquisition, prebuild, ARM64 compilation/signing, and APK verification into independent steps using one persistent Fedora container/workspace.
+- Follow-up workflow commit `1002a244e3b77fd20a86e1dab30bf261260b2c38` ensures the diagnostics directory exists even if an earlier step fails.
+- Docker resource limits are 3 CPUs, 12 GiB memory, 14 GiB combined memory+swap, reserving additional capacity for the GitHub runner and Docker host. This is a mitigation to test, not a proven root-cause fix.
+- Actions cache paths are aligned to `scripts/env_common.sh`: `build/.gradle`, `build/gradle/cache`, `build/.cargo/registry`, and `build/.cargo/git`.
+- Workflow syntax has been reviewed from the committed file, but no hosted run has yet validated execution, cache hits, resource limits, APK output, signature, or artifact upload.
+- Next authorized run must be checked for the exact stage that fails, runner annotation, Docker `OOMKilled`/exit code, host memory/disk snapshots, and whether diagnostics upload completes. Verify APK package ID, sole ABI `arm64-v8a`, certificate fingerprint, and SHA-256 before claiming success.
