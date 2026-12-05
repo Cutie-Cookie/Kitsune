@@ -387,3 +387,38 @@ Inspected on `dev` without modifying source files:
 ### ARM64 workflow status update
 
 - Follow-up poll of run `47456694444`: runner disk reclamation completed successfully, and Docker is now building the Fedora toolchain image. Source acquisition/prebuild/build/signing/artifact steps remain pending.
+
+
+## 2026-12-05 — Diagnose and correct first ARM64 CI failure
+
+### Source branch and commits
+
+- Initial workflow commit: `141422c6327c48d273ec0b23e0fcfb678730cbba`.
+- Corrective workflow commit: `37e808f47ee46fcc78963b60c84cbef4f678f9fa`.
+- Follow-up trigger commit: `e1c51dfbf5149656d14494166f8059dd7908659e` (same tree as the corrective commit; no source changes).
+- Workflow file: `.github/workflows/kitsune-arm64-build.yml`.
+
+### Failure diagnosis
+
+- First GitHub Actions run #1: `47456694444`, job `145471823186`.
+- Runner disk cleanup and Fedora container image build both succeeded.
+- Source acquisition downloaded and checksum-verified its dependencies, then failed when upstream source setup attempted to configure a contributor pre-commit hook.
+- Exact error: `fatal: not in a git directory`, emitted immediately after `Configuring git pre-commit hook...`.
+- Root cause: the workflow invoked the standard scripts without setting the inherited `IRONFOX_CI=1` flag. `scripts/env_common.sh` defaults this flag to 0; source acquisition then treated the build as a local contributor checkout and attempted to install a Git hook. The upstream hook setup is not needed in CI.
+- This was an orchestration/configuration failure. Gecko acquisition/prebuild/Gradle compilation and APK signing had not started; no APK was produced.
+
+### Corrective change
+
+- Added `export IRONFOX_CI=1` inside the container before invoking `get_sources.sh`, `prebuild.sh`, or `build.sh`.
+- This selects the inherited CI environment and skips contributor-only pre-commit hook installation without weakening build or signing checks.
+- Preserved the existing build lifecycle and ARM64-only target. No Gecko source or security configuration was changed.
+
+### Validation and current rerun
+
+- Read the exact hook call sites in `scripts/get_sources-if.sh` and the hook command in `scripts/lint-hook.sh`; confirmed both are guarded by `IRONFOX_CI != 1`.
+- Read `scripts/env_common.sh`; confirmed `IRONFOX_CI` defaults to 0 unless set before environment initialization.
+- Compared the correction with upstream `scripts/ci-build.sh`, which requires CI mode.
+- Corrected GitHub Actions run #2: `47457811599`, job `145475598164`.
+- Run URL: https://github.com/Cutie-Cookie/Kitsune/actions/runs/47457811599
+- At the time of this documentation update, run #2 was active. Runner disk reclamation was in progress; Fedora image build, source acquisition, prebuild, compilation/signing, and artifact upload were pending.
+- No APK from run #2 is yet confirmed. Continue monitoring and inspect all artifact identity/signature details before providing it.
