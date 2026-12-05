@@ -240,3 +240,49 @@ Source commit 45148f1ae42a7232361d73f147f1411b9c8d20a5 — fix: add themed launc
 - Confirmed the overlay XML and source PNG were committed, and the root input path was removed in the same source commit.
 - No `get_sources.sh`, `prebuild.sh`, Gradle resource merge, lint, APK/AAB build, emulator, or physical-device test was run. No APK was built.
 - The uploaded PNG is retained unchanged and scaled by the 24dp bitmap wrapper; no alpha-bound trimming or density-specific resampling was performed. Check rendered size, alpha edges, and system tint on Android 13 before release.
+
+
+## 2026-12-05 — Kitsune Android release-signing identity preparation
+
+### Starting state
+
+- Source branch: `dev`, head `f417b3366b1a4720d34f6ccf358fc8ef411b408c`.
+- Planning branch: `kitsune/plan`, head before this documentation update `666c235cb0377c3774dbd53e5bb6e12ccd9fa41e`.
+- Pinned Gecko/Fenix version remains 161.0.1 at `33d569888c777e03a147c8318550602589eca55d`.
+
+### Paths and implementation inspected
+
+- Read `scripts/build.sh`, `scripts/sign.sh`, `scripts/env_common.sh`, and `scripts/env_ci.sh`.
+- Confirmed the inherited project signs APKs after the build using Android SDK `apksigner`, and uses Bundletool for AAB-to-APKS signing.
+- Confirmed the signing interface requires a keystore path, keystore-password-file path, alias, and key-password-file path. The default environment leaves these unset; CI configuration still contains IronFox-specific filesystem paths and alias `ironfox`.
+- Inspected the GitHub repository root: it has `.gitlab-ci.yml` but no `.github/workflows/` directory. Therefore reserved GitHub Actions secret names will not be consumed until a first-party workflow is created.
+
+### Generated signing material (outside Git)
+
+- Created `kitsune-release-signing.p12` as a PKCS12 keystore, alias `kitsune-release`, RSA-4096, SHA256withRSA, 10,000-day certificate validity.
+- PKCS12 uses the same password for the store and private key. Password values are intentionally excluded from this log and all project documents.
+- Created a Base64 text representation for future CI secret storage and a separate local credentials handoff file. These files are deliverables outside the repository and must never be committed.
+- Public certificate SHA-256 fingerprint: `DC:E4:9E:5A:0A:B9:64:3E:8C:71:E3:FB:7B:D8:C4:0E:CC:90:84:21:1B:55:D7:EC:86:3E:09:AB:B9:85:A5:38`.
+
+### Validation actually performed
+
+- `keytool -list` successfully opened the PKCS12 keystore with the generated password and found alias `kitsune-release` as a `PrivateKeyEntry`.
+- Base64 decode round-trip compared byte-for-byte equal to the original PKCS12 keystore.
+- No APK/AAB was signed. No source acquisition, prebuild, Gradle build, CI workflow, device test, or APK build was run.
+
+### Reserved secret names documented
+
+- `KITSUNE_ANDROID_KEYSTORE_BASE64`
+- `KITSUNE_ANDROID_KEYSTORE_PASSWORD`
+- `KITSUNE_ANDROID_KEY_ALIAS`
+- `KITSUNE_ANDROID_KEY_PASSWORD`
+
+These are names only. No GitHub repository secrets were created, and the current repository has no GitHub Actions workflow to consume them.
+
+### Remaining actions and risks
+
+- Owner must securely download and retain multiple offline backups of the keystore and credentials. Do not lose or regenerate the key after distributing a build signed with it.
+- Configure GitHub repository secrets only after the files are safely backed up.
+- Adapt inherited CI configuration to use Kitsune paths/alias and provide password files from secrets; do not reuse IronFox keystore paths or alias.
+- Create a first-party GitHub Actions build/sign workflow before expecting GitHub secrets to participate in CI.
+- Perform a controlled signing test on a non-distributed build and verify the APK certificate with `apksigner verify --print-certs` before any public release.
