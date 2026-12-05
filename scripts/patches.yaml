@@ -49,6 +49,13 @@ categories:
 
 patches:
   # Build System
+  - file: "gecko-mozconfig-loader-bash.patch"
+    name: "Gecko - Run mozconfig loader with Bash"
+    description: "Runs the Gecko mozconfig loader with Bash instead of /bin/sh."
+    reason: "The loader uses Bash-specific syntax and fails when executed by a POSIX shell."
+    effect: "Allows Gecko configuration to be evaluated with the shell features required by the loader and Kitsune mozconfigs."
+    category: "Build System"
+
   - file: "a-c-allow-build-date-override.patch"
     name: "Android Components - Allow overriding the build date"
     description: "Allows devs to override the build date."
