@@ -96,6 +96,8 @@ jobs:
               export IRONFOX_ANDROID_KEYSTORE_PASS_FILE="$signing_dir/keystore-password.txt"
               export IRONFOX_ANDROID_KEYSTORE_KEY_ALIAS="$KITSUNE_ANDROID_KEY_ALIAS"
               export IRONFOX_ANDROID_KEYSTORE_KEY_PASS_FILE="$signing_dir/key-password.txt"
+              # Match the upstream CI mode: skip contributor-only pre-commit hook setup.
+              export IRONFOX_CI=1
               export IRONFOX_RELEASE=1
               export IRONFOX_SIGN_SKIP_ADB=1
 
