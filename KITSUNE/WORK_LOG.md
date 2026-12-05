@@ -633,3 +633,18 @@ Inspected on `dev` without modifying source files:
 ### Validation and remaining risks
 - Read back the workflow and confirmed the final script creates the override using `printf`, sets restrictive permissions, and removes it on exit.
 - Run #12 produced no APK. Run #13 uses the intermediate workflow revision and is not the validation run for the final script. Run #14 must prove Safe Browsing validation, compilation, signing fingerprint, ARM64 APK presence, and artifact upload.
+
+
+## 2026-12-05 — Safe Browsing override path fix
+
+### Run #14 diagnosis
+- Run `47503513030`, job `145623442448`, source commit `35cd27aadd0cfb4e8f3b992c34bfc37c4d0de33f`, failed before compilation. The container preflight found the mounted key file, but when the temporary `env_override.sh` was sourced by inherited environment initialization, it expanded `KITSUNE_SAFE_BROWSING_KEY_FILE` and found it unset in that shell context.
+- This confirms the key mount itself is present; the defect was a dependency on an environment variable surviving across every sourced/subprocess bootstrap.
+
+### Source correction on dev
+- Commit `ce87fb01ab1fac578b61c6bca4beba9d501e8209` changes the temporary override to use Bash `printf %q` to write the already-validated, non-secret mounted file path as a shell-quoted literal: `export IRONFOX_SB_GAPI_KEY_FILE=...`.
+- The secret contents remain in the mode-600 file under the host temporary directory, mounted read-only. Only its path is embedded in a temporary mode-600 file inside the container; that file is removed by the EXIT trap. No credentials or key contents are committed.
+- Static read-back confirmed the workflow now writes the literal path rather than expanding `KITSUNE_SAFE_BROWSING_KEY_FILE` at source time.
+
+### Validation status
+- Commit push triggers a fresh ARM64 workflow run. Pending: prove the inherited Safe Browsing validation accepts the path, complete Gecko/Fenix compilation, verify APK signature and expected certificate fingerprint, and upload the ARM64 artifact. No successful build is claimed yet.
