@@ -208,3 +208,10 @@ Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
 - Run `47498533988`, job `145607069992`, source commit `f02c60789df134fab4517ce7e133a4f67350c9ab`.
 - GitHub Actions accepted and started the corrected workflow; setup and checkout succeeded. Runner disk reclamation is currently in progress.
 - Build stages, signing verification, and artifact upload remain pending. No APK is available yet.
+
+
+### Container root-path correction — 2026-12-05
+
+- Run `47498533988` failed before source acquisition: environment setup attempted to create build paths under the runner-host absolute checkout path, rather than the Docker bind mount at `/app`.
+- Corrected workflow commit `4e4f779fd949c11c409943eb03020cc2ec511d0d` explicitly passes `IRONFOX_ROOT=/app` into the container. This forces the inherited environment to resolve paths inside the container mount.
+- Runtime validation is pending the new workflow run. The previous attempt produced no APK.
