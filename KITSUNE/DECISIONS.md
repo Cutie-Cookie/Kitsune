@@ -184,3 +184,14 @@ The user confirmed on 2026-12-05 that all four repository secrets have been conf
 **Scope:** Only the accepted display-name values and validation message change. Release channel checks, package IDs, build targets, source preparation, signing, and certificate verification remain intact.
 
 **Evidence:** Run #3 (`47458203646`, job `145476903781`) terminated at this validation with exit code 1. Correction: `7dc8d5a8091083a0cd1961954cfd1a4f62cad35f`. A new workflow trigger was committed as `4e1fe2ffdf23013d40ba74f5e9f51cd9728c5f4f`; build outcome remains pending.
+
+
+## D-020 — Keep the GitHub Actions Android artifact strictly ARM64-only
+
+**Decision:** The production build workflow invokes only `./scripts/build.sh arm64` and must produce an APK whose native library directories contain exactly `arm64-v8a`. Do not add `arm`, `x86_64`, or `bundle` targets to the default workflow.
+
+**Reason:** The device target requires the 64-bit ARM Android ABI only. A multi-ABI bundle is not an acceptable substitute for the smaller single-ABI APK.
+
+**Enforcement:** Existing source configuration maps `arm64` to `arm64-v8a`, narrows the Fenix Gradle ABI include list to that ABI, and disables universal APK generation. The GitHub Actions workflow additionally inspects the built APK's `lib/` entries and fails if the set is not exactly `arm64-v8a`.
+
+**Related CI safety:** The workflow caches only the Gradle user home, not source trees, build objects, or secrets. Build output is retained as a short-lived failure diagnostic. These changes do not alter Gecko, release optimization flags, security hardening, or signing identity.
