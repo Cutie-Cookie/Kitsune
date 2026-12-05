@@ -457,3 +457,23 @@ Inspected on `dev` without modifying source files:
 - Fedora toolchain container image build completed successfully.
 - Combined source acquisition, prebuild, ARM64 compilation, and signing step is now in progress.
 - The run has passed the two workflow-infrastructure stages. The combined build step has not yet completed; no APK or signing result is confirmed.
+
+## 2026-12-05 — Third ARM64 CI failure and branding-validator correction
+
+### Run and diagnosis
+
+- Run #3: `47458203646`, job `145476903781`; terminal result: failure. Runner disk cleanup and Fedora 44 container image build succeeded. Source acquisition and prebuild completed; the combined build/sign step then stopped before compilation/signing.
+- Exact fatal validation: `ERROR: IRONFOX_NAME (Kitsune) is invalid! Please ensure that IRONFOX_NAME is set to 'IronFox' or 'IronFox Nightly'.`
+- The earlier `fatal: detected dubious ownership in repository at '/app'` message was emitted by a Git probe but execution continued past it; it was not the terminating error. The actual exit-1 cause was the inherited `scripts/build-if.sh` allow-list rejecting the fork's intentional `Kitsune` display name. `scripts/env_common.sh` sets that name read-only so the existing override mechanism cannot safely solve this at workflow runtime.
+
+### Minimal correction on dev
+
+- Commit `7dc8d5a8091083a0cd1961954cfd1a4f62cad35f` — `fix: accept Kitsune branding in build validation`.
+- Changed only the `IRONFOX_NAME` validation in `scripts/build-if.sh` to accept `Kitsune` and `Kitsune Nightly` in addition to the two upstream IronFox values. No package identity, release channel, source patch, ABI, signing, or build behavior was weakened.
+- Workflow trigger commit `4e1fe2ffdf23013d40ba74f5e9f51cd9728c5f4f` adds a comment documenting that compatibility and causes a fresh `dev` push workflow run. The new run must be monitored independently; run #3 cannot be considered repaired by changing its source afterward.
+
+### Current verification status
+
+- Run #3 has no artifact; artifact listing returned zero. No APK was produced or signed in that run.
+- The next run must still complete the actual ARM64 build, `apksigner` verification, expected certificate fingerprint comparison, artifact upload, and post-download checks for package ID `dev.kitsune.browser`, sole ABI `arm64-v8a`, certificate fingerprint, and APK SHA-256.
+- No signing secrets were exposed or recorded. No GitHub Release was created.
