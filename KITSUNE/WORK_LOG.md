@@ -209,3 +209,34 @@ Source commit 45148f1ae42a7232361d73f147f1411b9c8d20a5 — fix: add themed launc
 - Inspected the pinned Fenix notification implementation and confirmed the regular notification small icon resource is `R.drawable.ic_status_logo`; the prebuild removes the upstream XML resource and the overlay supplies the same resource name as density PNGs.
 - Compared adaptive icon qualifier behavior with Android's official adaptive icon documentation. The XML resources are now under the API-26 qualifier.
 - No APK/AAB build, prebuild, Gradle resource merge, emulator test, or itel A666L device test was performed. Runtime launcher masking, Android 13 themed icon rendering, and status-bar sizing remain unverified.
+
+
+## 2026-12-05 — Kitsune private-browsing notification icon
+
+### Starting state
+
+- Repository: `Cutie-Cookie/Kitsune`.
+- Source branch: `dev`, head before change: `b3f3e0748842ae191a679a85e0e09fb31971276a`.
+- Planning branch: `kitsune/plan`, head before documentation update: `cc0b8e9babbc51a96582e0d94c26d5eaf0936872`.
+- Gecko/Fenix/Android Components source is pinned to `33d569888c777e03a147c8318550602589eca55d` (161.0.1).
+
+### Investigation and change
+
+- Inspected the newly uploaded root input `privacy(0).png`: 1254×1254, 8-bit RGBA PNG, 593625 bytes.
+- Inspected the pinned Fenix `PrivateNotificationService.kt`. The persistent private-browsing notification calls `setSmallIcon(iconsR.drawable.mozac_ic_private_mode_fill_24)`.
+- Inspected the matching pinned Android Components drawable. The resource belongs to `components/ui/icons/src/main/res/drawable/mozac_ic_private_mode_fill_24.xml`, so the change belongs in `patches/a-c-overlay`, not the Fenix overlay.
+- Added a bitmap-backed layer-list at the same Android Components resource name, constrained to a 24dp square, and moved the original RGBA input into the overlay's `drawable-nodpi` folder.
+- Removed the uploaded root-level `privacy(0).png` after moving it into the resource overlay.
+- Left the standard notification glyph (`ic_status_logo`), launcher artwork, private shortcut artwork, Kotlin service, notification content/actions, and service lifecycle untouched.
+
+### Source commit
+
+- `f417b3366b1a4720d34f6ccf358fc8ef411b408c` — `feat: apply Kitsune private browsing notification icon`.
+
+### Validation and limits
+
+- Confirmed the exact resource reference and source path against the pinned upstream source revision.
+- Confirmed the A-C overlay is applied by `prepare_ac()` after the upstream Android Components source is prepared.
+- Confirmed the overlay XML and source PNG were committed, and the root input path was removed in the same source commit.
+- No `get_sources.sh`, `prebuild.sh`, Gradle resource merge, lint, APK/AAB build, emulator, or physical-device test was run. No APK was built.
+- The uploaded PNG is retained unchanged and scaled by the 24dp bitmap wrapper; no alpha-bound trimming or density-specific resampling was performed. Check rendered size, alpha edges, and system tint on Android 13 before release.

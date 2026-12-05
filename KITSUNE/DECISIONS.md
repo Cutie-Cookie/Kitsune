@@ -103,3 +103,14 @@ Decision: Replace the separate Fenix private-tab shortcut artwork with the same 
 Reason: Fenix creates a pinned private shortcut from R.mipmap.ic_launcher_private_round. Leaving its separate upstream private foreground/background untouched would leave a non-Kitsune icon visible after integrating the main launcher art.
 
 Impact: The private shortcut adaptive icon is overlaid under main, the release private adaptive resources use the Kitsune layers, and the upstream private vector resources are removed before overlay application.
+
+
+## D-015 — Use a Kitsune-specific private-browsing notification glyph
+
+**Decision:** Replace Android Components' `mozac_ic_private_mode_fill_24` drawable through the existing A-C overlay with the supplied Kitsune privacy artwork, while keeping the resource name and all notification-service code unchanged.
+
+**Reason:** The persistent private-browsing notification is separate from Fenix's ordinary `ic_status_logo` notifications. Replacing the resource actually referenced by the pinned `PrivateNotificationService` keeps the distinctive private-mode signal without changing notification lifecycle or actions.
+
+**Implementation:** Preserve the uploaded RGBA PNG as a `drawable-nodpi` source asset and use a bitmap-backed layer-list at the original resource name, constrained to a 24dp square. The A-C overlay is applied by `prepare_ac()` after the pinned source is prepared.
+
+**Limits:** The source bitmap is retained at its original 1254×1254 dimensions and is scaled by Android's drawable system; it is not alpha-trimmed or resampled into density-specific PNGs. Confirm visual scale, tinting, and alpha behavior on Android 13 before release. No APK build or device test was performed for this change.

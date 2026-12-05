@@ -84,3 +84,14 @@ Root upload inputs app.png and notification.png are removed after resource integ
 - Moved the debug adaptive icon XML files from `mipmap-anydpi` to `mipmap-anydpi-v26` so Android 8.0/API 26 and newer select adaptive-icon XML while pre-26 devices continue to use density-qualified PNG fallbacks.
 - Moved the main private-tab shortcut adaptive icon XML to `mipmap-anydpi-v26` for the same compatibility reason.
 - The XML contents and resource references are unchanged; only resource qualifiers/paths changed.
+
+
+### Private-browsing notification glyph
+
+| Path | Change |
+| --- | --- |
+| `patches/a-c-overlay/components/ui/icons/src/main/res/drawable/mozac_ic_private_mode_fill_24.xml` | Overrides the exact Android Components drawable referenced by Fenix's persistent private-browsing notification, using a 24dp bitmap-backed layer-list. |
+| `patches/a-c-overlay/components/ui/icons/src/main/res/drawable-nodpi/kitsune_private_notification_source.png` | Original 1254×1254 RGBA privacy artwork, moved from the uploaded repository-root `privacy(0).png` input. |
+| `privacy(0).png` | Removed from repository root after moving the source into the A-C overlay. |
+
+The resource name remains `mozac_ic_private_mode_fill_24`; no Kotlin notification code or notification behavior is changed.

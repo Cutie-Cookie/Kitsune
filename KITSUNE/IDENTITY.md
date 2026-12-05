@@ -61,3 +61,11 @@ The repository still uses inherited names such as `IRONFOX_*` build variables, `
 ## Browser compatibility identity
 
 The Gecko user-agent brand remains Firefox deliberately for web compatibility. Do not change it merely to advertise Kitsune; a custom user-agent policy requires a separate compatibility and fingerprinting review.
+
+## Private-browsing notification icon
+
+- The persistent private-browsing notification is owned by Android Components' private-mode feature, not Fenix's standard notification builder.
+- The pinned Firefox/Gecko source revision `33d569888c777e03a147c8318550602589eca55d` has Fenix call `iconsR.drawable.mozac_ic_private_mode_fill_24` from `PrivateNotificationService.kt`.
+- The Android Components overlay replaces that exact resource with a Kitsune bitmap-backed drawable. The supplied `privacy(0).png` is stored as `kitsune_private_notification_source.png` under `drawable-nodpi`; a layer-list constrains it to a 24dp square notification canvas while retaining the source RGBA alpha.
+- This changes only the persistent private-browsing notification glyph. It does not change the normal `ic_status_logo` notification icon, launcher icon, private-tab launcher shortcut, notification text, actions, or service behavior.
+- The bitmap is not resampled or alpha-trimmed in the repository; the drawable wrapper scales the original square source to the standard 24dp icon canvas. Android 13/System UI rendering and actual visible-glyph sizing still require runtime verification.

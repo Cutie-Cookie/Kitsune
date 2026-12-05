@@ -92,3 +92,14 @@ This was static resource-reference coverage; pinned-shortcut creation and icon d
 - Corrected the three Kitsune overlay XML paths on dev: debug `ic_launcher.xml`, debug `ic_launcher_round.xml`, and main `ic_launcher_private_round.xml` now live under `mipmap-anydpi-v26`, not unqualified `mipmap-anydpi`.
 - The file contents were preserved byte-for-byte by reusing their existing Git blob. This is a path/qualifier correction, not a rendering change.
 - Static tree readback and XML-path validation are required after the commit. No prebuild, resource merge, APK build, emulator, or physical-device test was run.
+
+
+### 2026-12-05 — Private-browsing notification icon integration
+
+- Checked the exact pinned Firefox source revision `33d569888c777e03a147c8318550602589eca55d`.
+- Read `mobile/android/fenix/app/src/main/java/org/mozilla/fenix/session/PrivateNotificationService.kt`; its `buildNotification()` calls `setSmallIcon(iconsR.drawable.mozac_ic_private_mode_fill_24)`.
+- Read the exact Android Components source drawable at `components/ui/icons/src/main/res/drawable/mozac_ic_private_mode_fill_24.xml`; this is the resource that must be replaced, not Fenix's regular `ic_status_logo`.
+- Confirmed the source input is a 1254×1254, 8-bit RGBA PNG (color type 6), 593625 bytes.
+- Moved the original asset into the A-C overlay as a `drawable-nodpi` bitmap and overlaid the same resource name with a layer-list constrained to 24dp.
+- Confirmed the A-C overlay is applied by `prepare_ac()` after source preparation, so the replacement reaches the Android Components icons module without editing Fenix notification code.
+- No prebuild, Gradle resource merge, APK/AAB build, emulator, or physical-device test was run. The bitmap is not alpha-trimmed/resampled; runtime sizing, tint, and contrast remain to be checked on Android 13.
