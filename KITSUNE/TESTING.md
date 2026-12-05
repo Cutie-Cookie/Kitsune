@@ -304,3 +304,10 @@ Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
 - The prebuild script rewrites the vendor implication in downloaded Gecko `mobile/android/moz.configure`. Keep this value synchronized with `MOZ_APP_VENDOR` in `configs/mozconfigs/branding/common.mozconfig` and `imply_option("MOZ_APP_VENDOR", "Kitsune")` in `patches/gecko-overlay/ironfox/ironfox.configure`.
 - A mismatch causes Gecko configure to stop with `ConflictingOptionError` before compilation. The exact source-side substitution is in `scripts/prebuild-if.sh`; verify it emits `Kitsune` before launching a full build.
 - Source commit `50122eedf734a32594e6edb950f72ac12843782c` contains the correction. Runtime validation is pending a fresh ARM64 workflow run.
+
+## microG Maven dependency resolution
+
+- GmsCore is pinned by `scripts/versions.sh`. Its buildscript and subprojects use Maven Central and Google's Android Maven repository, while `patches/microg-localize-maven.patch` adds the local Maven repository.
+- If Gradle reports many known Maven Central artifacts missing during GmsCore classpath configuration, verify the exact URLs and repository responses before changing dependency versions or removing microG.
+- The patch now places the Google-hosted Maven Central mirror (`https://maven-central.storage-download.googleapis.com/maven2/`) before `mavenCentral()` in both repository blocks, retaining Central and Google fallbacks. The mirror is a third-party mirror and may lag; confirm successful resolution in CI.
+- Source commit `881922407e9ee3efce02fc760d6c6bdb4b1e8b8b`; patch application and actual dependency resolution remain pending CI validation.
