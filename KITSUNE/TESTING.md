@@ -341,3 +341,5 @@ Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
 
 - Concurrency now cancels superseded runs in the same ARM64 group. Verify that stale runs #25/#26 are cancelled and that the latest commit runs once; do not mistake a queued run for a build result.
 - Latest workflow source commit: `546e5c8eda7db0cc3e0a1450d1935aa20d0197d5`.
+
+- Observed concurrency behavior: runs #25 (`47529137320`) and #26 (`47529156191`) were cancelled after the newer commit; run #27 (`47529265324`) is queued. This verifies superseded-run cancellation, not build success.
