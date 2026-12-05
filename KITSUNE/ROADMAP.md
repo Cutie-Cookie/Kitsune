@@ -44,6 +44,7 @@ Priorities are ordered by dependencies, not by visual appeal.
 - A Kitsune PKCS12 release keystore has been generated outside Git and locally verified. It is not yet backed up by the owner or installed in any CI environment.
 - The user confirmed all four GitHub Actions secrets have been configured. The keystore is PKCS12, not JKS.
 - The repository still has no GitHub Actions workflow. The inherited `env_ci.sh` contains IronFox-specific paths/alias, and `ci-build.sh` rejects Fenix builds outside the upstream official repository.
+- The APK signing command now explicitly selects PKCS12 in `scripts/sign.sh` (commit `2f76e36eb7ab490a5f29cf94db10152f4c8b5977`); it still needs a signed-artifact test.
 - Next: implement a first-party GitHub Actions build/sign workflow, explicitly target `arm64` / `arm64-v8a`, securely materialize the PKCS12 keystore and password files, and validate a signed test APK. Do not distribute signed builds until the certificate fingerprint and update-signing continuity are verified.
 
 
