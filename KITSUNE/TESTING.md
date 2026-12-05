@@ -256,3 +256,10 @@ Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
 - Run #12 (`47502348059`) passed the container's mounted-key preflight and source/prebuild stages, but Gecko build validation later saw an unset/default `IRONFOX_SB_GAPI_KEY_FILE`. No APK was produced.
 - The inherited `scripts/env_common.sh` explicitly supports a root-level `env_override.sh`, sourced before its defaults. Workflow commit `35cd27aadd0cfb4e8f3b992c34bfc37c4d0de33f` now creates a temporary override inside the container that exports the mounted key-file path, sets mode 600, refuses to overwrite an existing file, and removes it on shell exit. No key contents enter the checkout.
 - Run #13 (`47503487437`) was triggered by an intermediate workflow commit and is not valid final-script verification. Run #14 (`47503513030`) is queued against the corrected commit. Pending checks: key validation, Gecko compilation, APK ABI/package, signing certificate fingerprint, and artifact upload.
+
+
+### Safe Browsing override path correction — 2026-12-05
+
+- Run #14 (`47503513030`) validated the mounted key file but failed when the temporary `env_override.sh` referenced `KITSUNE_SAFE_BROWSING_KEY_FILE` in a shell where it was unset. This was an override expansion issue, not a missing host secret or mount.
+- Workflow commit `ce87fb01ab1fac578b61c6bca4beba9d501e8209` now writes the validated mount path as a shell-quoted literal using Bash `printf %q`. The key contents remain in the external read-only temporary mount. The in-container override is mode 600 and removed on exit.
+- Pending fresh-run validation: Safe Browsing key acceptance, ARM64 compilation, APK signing fingerprint, and artifact upload.
