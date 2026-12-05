@@ -525,3 +525,21 @@ Inspected on `dev` without modifying source files:
 ### Validation and next run
 - Workflow file was read back after commit; runtime confirmation is pending.
 - The commit should trigger a new `dev` push workflow. Inspect run `47498533988`'s replacement before claiming progress. No APK was produced by the failed run.
+
+
+## 2026-12-05 — Trace repeated host-path permission failure
+
+### Evidence from run 47499144995
+- Run: `47499144995`; job: `145608970097`.
+- The failure occurs immediately after container entry while environment setup detects Linux/Ubuntu and attempts to create `/home/runner/work/Kitsune/Kitsune/build`; it fails with permission denied before source acquisition.
+- The previous correction passed `IRONFOX_ROOT=/app`, but this did not change the path used for the build directory. The error path specifically corresponds to `IRONFOX_BUILD`, whose default in `scripts/env_common.sh` is `${IRONFOX_ROOT}/build` unless already set.
+- Inspected `scripts/env.sh`, `scripts/env_common.sh`, `scripts/get_sources.sh`, `scripts/prebuild.sh`, `scripts/build.sh`, `Containerfile`, and the full failing job log. No tracked `scripts/root.txt` or root-level `env_override.sh` exists on the inspected branch.
+
+### Corrective source change
+- Commit `3198fb5f3923c2b32d42cc115895ad97b734af8a` — `fix: pin Kitsune build directory inside container`.
+- Updated `.github/workflows/kitsune-arm64-build.yml` to pass both `IRONFOX_ROOT=/app` and `IRONFOX_BUILD=/app/build` explicitly into the Fedora container. This directly pins the failing build directory rather than relying on the inherited default.
+- Kept Safe Browsing key handling, temporary signing files, PKCS12 signing, certificate fingerprint verification, ARM64-only target, and workspace ownership restoration unchanged.
+
+### Validation and status
+- Static workflow edit applied with an expected-file-SHA check. A new push-triggered run is expected from this commit; inspect it before claiming the path issue is fixed.
+- No APK was produced by run `47499144995`. No source acquisition or compilation was reached.
