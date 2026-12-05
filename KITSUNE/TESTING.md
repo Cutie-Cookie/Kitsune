@@ -272,3 +272,13 @@ Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
 - Final workflow commit: `5600bd0cf95c50976840d963d2c9367d40de369b`.
 - Run #17: https://github.com/Cutie-Cookie/Kitsune/actions/runs/47508687095. Pending runtime validation. Run #16 used an intermediate workflow commit and is not the final-script verification.
 - Required remaining checks: successful first environment bootstrap with Safe Browsing path validation, source acquisition, prebuild, ARM64 compilation, APK package/ABI verification, apksigner certificate fingerprint verification, and artifact upload.
+
+
+## 2026-12-05 — Gecko mozconfig loader shell compatibility
+
+- Run #16 failed during Safe Browsing override loading because the intermediate host `printf` wrote a literal `n` suffix. The final workflow commit `5600bd0cf95c50976840d963d2c9367d40de369b` corrected the newline escape.
+- Run #17 passed the Safe Browsing file validation, source acquisition, and prebuild stages. Gecko configuration then failed with `/external/gecko/python/mozbuild/mozbuild/mozconfig_loader: 4: set: Illegal option -o pipefail`.
+- Mozilla documents that `mozconfig_loader` is a Bash script incorrectly selected by `/bin/sh`; its interpreter must be `/bin/bash` (Bugzilla 1018588: https://bugzilla.mozilla.org/show_bug.cgi?id=1018588).
+- Added and registered `patches/gecko-mozconfig-loader-bash.patch` in `scripts/patches.yaml`. The existing Gecko patch validation/application flow applies this one-line shebang correction to the pinned source.
+- Commits: `a62a892449b360875bee9d100159e92223a73807`, `4d9a2f0a177e1d16b1c2242a7856d8c061687e09`. New run after registry commit is pending runtime validation. No APK produced by runs #16 or #17.
+- Next required checks: patch validation/application, successful mozconfig evaluation, Gecko compile, Fenix APK packaging, exact package/ABI verification, `apksigner` certificate fingerprint, and artifact upload.
