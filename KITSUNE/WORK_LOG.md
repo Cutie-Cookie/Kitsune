@@ -750,3 +750,20 @@ Inspected on `dev` without modifying source files:
 - Builder image is rebuilt on every fresh runner; Containerfile performs Fedora package update/install. A versioned, digest-pinned GHCR builder image can remove that repeated setup.
 - Next recommended work: implement safe source archive and Gradle caches, failure-log artifact upload and stage timing; then prebuilt builder image; then evaluate sccache. Avoid caching mutated Gecko source/object trees until correctness and cache-size behavior are proven.
 - No source/workflow change or build rerun was made during this investigation. No APK or build success is claimed.
+
+
+## 2026-12-05 — Conservative CI speed and diagnostics improvements
+
+- Verified source branch head before changes: `dev` at `05a053ae4f76b4bf07379941bb559a40b8a47efc`.
+- Re-read the project notebook and inspected the current ARM64 workflow, Containerfile, pinned source versions, source-acquisition flow, and Gradle user-home location.
+- Confirmed `scripts/get_sources-if.sh` removes its temporary `IRONFOX_DOWNLOADS` staging directory after acquisition. Therefore, caching `external/downloads/` would not preserve useful downloads between runs; that proposed cache was rejected rather than changing upstream cleanup behavior.
+- Updated `.github/workflows/kitsune-arm64-build.yml`:
+  - Added an Actions cache for `build/home/.gradle`, keyed by runner OS, the ARM64 job identity, pinned `scripts/versions.sh`, and Gradle build/wrapper metadata. The workflow runs only on trusted `dev` pushes or manual dispatch. No credentials, signing material, Safe Browsing key, source tree, or build objects are cached.
+  - Added UTC start/end timestamps and elapsed seconds for source acquisition, prebuild, and the `arm64` compile/sign stage.
+  - Tee'd the container build output to `build/kitsune-build.log` and configured a failure-only diagnostic artifact with three-day retention.
+  - Added a post-build APK native-library inspection that fails unless the packaged ABI set is exactly `arm64-v8a`.
+- Source commits: `74c01c1f9e9a40567295485bf660f735661dc9eb` (cache, timings, log artifact, ABI assertion) and `bdf4c70d03ac746493106077493f0ee2c9529019` (corrected shell printf escaping and signer-field parsing).
+- Push of `bdf4c70d03ac746493106077493f0ee2c9529019` triggered workflow run #26, ID `47529156191`, at 2026-12-05T14:12:00Z. It was pending at the time of this update.
+- ABI scope remains unchanged: workflow invokes only `./scripts/build.sh arm64`; this maps to Android `arm64-v8a`, and the Fenix configuration disables universal APK generation. The new APK check enforces the same one-ABI rule on the produced file.
+- Static review performed on the updated workflow text. No hosted-runner execution result was available yet; YAML/action execution, cache hit behavior, build, APK ABI inspection, signing fingerprint, and artifact upload remain pending. No APK success is claimed.
+- Risks/next steps: observe run #26; if it fails, use the retained diagnostic artifact. GHCR builder-image caching and sccache remain deferred until the current workflow changes are validated. No Gecko, security hardening, release flags, signing configuration, or ABI selection was changed.
