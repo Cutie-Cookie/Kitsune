@@ -133,3 +133,9 @@ The keystore and its Base64 representation are generated deliverables, not repos
 
 
 - Updated `.github/workflows/kitsune-arm64-build.yml` in commit `3198fb5f3923c2b32d42cc115895ad97b734af8a` to explicitly set `IRONFOX_BUILD=/app/build` inside Docker, alongside `IRONFOX_ROOT=/app`.
+
+
+## Gecko build-system compatibility patch
+
+- `patches/gecko-mozconfig-loader-bash.patch` — changes the pinned Gecko `python/mozbuild/mozbuild/mozconfig_loader` shebang from `/bin/sh` to `/bin/bash`. The loader uses Bash-specific syntax; Mozilla documented this exact shebang mismatch in Bugzilla 1018588.
+- `scripts/patches.yaml` registers the patch in the Build System category. It is validated and applied by the existing Gecko `prepare_firefox` patch flow.
