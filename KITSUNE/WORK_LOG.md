@@ -599,3 +599,21 @@ Inspected on `dev` without modifying source files:
 ### Validation and current status
 - Read back the committed workflow and confirmed the temporary secret directory is mounted read-only and the Safe Browsing file path is passed explicitly.
 - Run #10 produced no APK or artifact. The new run must be monitored to verify environment validation, compilation, signing, fingerprint comparison, and artifact upload. No success is claimed yet.
+
+
+## 2026-12-05 — Follow-up: Safe Browsing path still not present in final environment bootstrap
+
+### Failed run evidence
+- Run #11: `47501484996`, job `145616289307`, source commit `093690061045079eda61b96083e049e5ad7a8913`.
+- Disk cleanup, toolchain image creation, source acquisition, and prebuild completed. The job failed at the post-build environment initialization because `IRONFOX_SB_GAPI_KEY_FILE` did not resolve to a readable file. No signed APK or artifact was produced.
+- Confirmed the workflow's Docker invocation included the Safe Browsing path, and the Actions secret was present (masked) in the host step. The earlier change alone did not establish that the build shell retained a valid path through the inherited environment initialization.
+
+### Correction on dev
+- Commit `453e50c3c6604f1603c86db5e1f6cb9b3615db84` — `fix: explicitly export Safe Browsing key in build shell`.
+- Docker now passes the temporary key-file path under a separate `KITSUNE_SAFE_BROWSING_KEY_FILE` name. The container's primary build shell explicitly exports that value as `IRONFOX_SB_GAPI_KEY_FILE` before source acquisition, prebuild, compilation, and the final environment reload.
+- Added an early non-empty/readable-file check inside the container. This distinguishes an environment propagation problem from a bind-mount/permissions problem without printing key contents.
+- Temporary secrets remain outside the checkout, mounted read-only, mode-restricted, and removed by the host EXIT trap. No secret values are logged.
+
+### Validation and status
+- Workflow change committed; automatic run triggered by push. Awaiting run ID and runtime result.
+- This is a diagnostic hardening change; it is not yet proven to fix the underlying failure. No build/signing success is claimed.
