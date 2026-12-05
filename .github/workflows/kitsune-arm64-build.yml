@@ -99,6 +99,7 @@ jobs:
               # This is a one-shot build checkout; skip installing contributor-only Git hooks.
               mkdir -p build
               touch build/set-hook
+              # The fork's build validator accepts the Kitsune channel names.
               export IRONFOX_RELEASE=1
               export IRONFOX_SIGN_SKIP_ADB=1
 
