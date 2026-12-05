@@ -124,9 +124,10 @@ jobs:
                 echo "::error::Unexpected pre-existing env_override.sh; refusing to overwrite it."
                 exit 1
               fi
-              printf '%s\n' \
-                ': "${KITSUNE_SAFE_BROWSING_KEY_FILE:?Missing mounted Safe Browsing key path}"' \
-                'export IRONFOX_SB_GAPI_KEY_FILE="$KITSUNE_SAFE_BROWSING_KEY_FILE"' \
+              # Embed only the non-secret mount path in the temporary override.
+              # Do not depend on a Docker env variable remaining exported in
+              # every child shell that sources env_common.sh.
+              printf 'export IRONFOX_SB_GAPI_KEY_FILE=%q\n' "$KITSUNE_SAFE_BROWSING_KEY_FILE" \
                 > "$IRONFOX_ROOT/env_override.sh"
               chmod 600 "$IRONFOX_ROOT/env_override.sh"
               trap 'rm -f "$IRONFOX_ROOT/env_override.sh"' EXIT
