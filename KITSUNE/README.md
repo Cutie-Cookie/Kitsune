@@ -50,16 +50,16 @@ Treat GitHub branch heads as mutable. Always verify the current branch and commi
 - Run 47517852993 (run #24, commit 05a053ae4f76b4bf07379941bb559a40b8a47efc) started 2026-12-05T12:06:12Z and ended 2026-12-05T14:02:25Z with failure: approximately 1 hour 56 minutes.
 - GitHub job endpoint reports failure, but step metadata remains inconsistent (the main build step shows in_progress) and job-log download returned HTTP 404 / BlobNotFound. The exact final failing command cannot be established; do not guess.
 - Each fresh runner currently performs disk cleanup, rebuilds the Fedora container with docker build --pull, runs Fedora dnf update/install from Containerfile, reacquires sources, prebuilds, compiles Gecko/Fenix and signs. No persistent Docker layer cache is configured.
-- scripts/get_sources-if.sh downloads pinned source archives into external/downloads/ and extracts them into external/. download_file() retains existing downloaded files rather than replacing them automatically. Caching external/downloads/ can avoid re-downloading pinned archives while keeping source extraction and patch application fresh.
+- Although source acquisition uses external/downloads/ as temporary staging, scripts/get_sources-if.sh removes that directory at the end of acquisition. Persisting it between runs would therefore provide no useful cache hit without changing upstream download behavior; this optimization is intentionally not applied.
 - configs/mozconfigs/build.mozconfig explicitly sets --without-ccache, clears CCACHE and disables Cargo incremental compilation. Mozilla documents sccache as a compiler cache for C/C++ and Rust; warm-cache gains can be substantial, but the initial build is slower. Enabling it requires pinned, validated configuration.
 - Gradle user-home dependencies are not persisted. HOME points into workspace build/home, so Gradle caches can be persisted between trusted dev pushes.
 
-### Recommended optimization order (not yet applied)
-1. Add bounded Actions caches for external/downloads/ and build/home/.gradle/ using source-version/checksum metadata and Gradle build/wrapper hashes. Never cache signing or Safe Browsing material; limit cache writes to trusted dev pushes.
-2. Measure Rust registries/toolchain downloads and cache separately. Do not cache prebuild-mutated Gecko source or object directories until correctness and disk usage are proven.
-3. Build a versioned Fedora builder image in GHCR only when Containerfile changes; pin the image by immutable digest in the main workflow. This avoids repeating dnf update and package installation on each build.
-4. Evaluate Mozilla sccache with bounded cache and keys separated by Gecko revision, target, mozconfig, toolchain and compiler flags. Preserve release optimizations, hardening, and privacy/security settings.
-5. Add per-stage timing and always-upload failure logs as short-retention artifacts, so failures reveal the exact command.
-6. Split validation from expensive compilation only where it does not duplicate downloads or alter build semantics.
+### CI optimization status
+1. **Applied:** bounded Actions cache for `build/home/.gradle/`, keyed by pinned source versions and Gradle build/wrapper metadata. It is scoped to the trusted `dev` workflow and contains no signing or Safe Browsing material.
+2. **Applied:** per-stage UTC timestamps and durations for source acquisition, prebuild, and ARM64 compilation/signing; build output is tee'd to a failure-only, three-day diagnostic artifact.
+3. **Applied:** post-build APK inspection now rejects any native ABI set other than exactly `arm64-v8a`.
+4. **Deferred:** external/downloads caching is not useful as written because the source-acquisition script deletes its temporary downloads directory at completion. Do not change upstream cleanup behavior just to force a cache.
+5. **Next:** build a versioned Fedora builder image in GHCR only when Containerfile changes and pin it by immutable digest; separately evaluate bounded Mozilla sccache keyed by Gecko revision, target, mozconfig, toolchain, and compiler flags. Preserve release optimizations, hardening, and privacy/security settings.
+6. Do not cache prebuild-mutated Gecko source or object directories until correctness and disk usage are proven.
 
-No workflow or build configuration was changed during this investigation. No APK, compilation, signature, or artifact success is claimed.
+The workflow changes were committed to `dev` as `74c01c1f9e9a40567295485bf660f735661dc9eb` and `bdf4c70d03ac746493106077493f0ee2c9529019`. Run #26 (`47529156191`) was triggered by the latter and was pending when this note was written. No APK, compilation, signature, or artifact success is claimed.
