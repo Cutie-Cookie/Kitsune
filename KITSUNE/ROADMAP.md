@@ -121,3 +121,5 @@ Priorities are ordered by dependencies, not by visual appeal.
 
 - [x] Cancel superseded ARM64 workflow runs automatically through the concurrency group (`cancel-in-progress: true`).
 - [ ] Verify the latest commit supersedes runs #25 and #26 and complete a single current ARM64 run.
+
+- [x] Confirm superseded runs #25 and #26 were cancelled; latest run #27 (`47529265324`) is queued for the current workflow revision.
