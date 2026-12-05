@@ -155,3 +155,8 @@ The keystore and its Base64 representation are generated deliverables, not repos
 | `scripts/prebuild-if.sh` | Corrected the Gecko `mobile/android/moz.configure` vendor rewrite from inherited `IronFox OSS` to `Kitsune`, matching the project mozconfig and overlay configuration and preventing conflicting configure implications. |
 
 | `patches/microg-localize-maven.patch` | Adds the Google-hosted Maven Central mirror ahead of the standard Central repository for GmsCore buildscript and subproject dependencies; keeps the original repositories as fallbacks. |
+
+
+### microG Maven mirror patch correction
+
+- `patches/microg-localize-maven.patch` — adds `mavenLocal()` and the Google Cloud Storage Maven Central mirror ahead of `mavenCentral()` in both GmsCore buildscript and subproject repositories. Corrected unified-diff hunk counts in source commit `05a053ae4f76b4bf07379941bb559a40b8a47efc`; original Maven Central and Google repositories remain as fallbacks.
