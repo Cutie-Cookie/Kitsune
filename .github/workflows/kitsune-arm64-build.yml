@@ -82,10 +82,10 @@ jobs:
           fi
 
           docker run --rm \
-            --volume "$GITHUB_WORKSPACE:/app" \
-            --workdir /app \
-            --env IRONFOX_ROOT=/app \
-            --env IRONFOX_BUILD=/app/build \
+            --volume "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" \
+            --workdir "$GITHUB_WORKSPACE" \
+            --env "IRONFOX_ROOT=$GITHUB_WORKSPACE" \
+            --env "IRONFOX_BUILD=$GITHUB_WORKSPACE/build" \
             --env KITSUNE_ANDROID_KEYSTORE_BASE64 \
             --env KITSUNE_ANDROID_KEYSTORE_PASSWORD \
             --env KITSUNE_ANDROID_KEY_ALIAS \
