@@ -337,3 +337,7 @@ Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
 - The workflow now emits per-stage UTC timestamps/durations and saves the container output to a failure-only artifact (`Kitsune-arm64-build-log`, three-day retention).
 - After APK creation, the workflow inspects native library directory names and rejects the APK unless the only packaged ABI is exactly `arm64-v8a`. The build invocation remains `./scripts/build.sh arm64`; no other ABI or bundle is requested.
 - Workflow commits: `74c01c1f9e9a40567295485bf660f735661dc9eb`, `bdf4c70d03ac746493106077493f0ee2c9529019`. Run #26 (`47529156191`) was pending at documentation time; no runtime validation is claimed.
+
+
+- Concurrency now cancels superseded runs in the same ARM64 group. Verify that stale runs #25/#26 are cancelled and that the latest commit runs once; do not mistake a queued run for a build result.
+- Latest workflow source commit: `546e5c8eda7db0cc3e0a1450d1935aa20d0197d5`.
