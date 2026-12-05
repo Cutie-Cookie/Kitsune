@@ -355,3 +355,12 @@ Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
 - No APK was produced; no signing or package/ABI verification ran to completion. The workflow's intended target remains exactly `arm64-v8a`.
 - Next diagnostic change should make source acquisition, prebuild, and compile/sign separate GitHub Actions steps, retaining the same pinned source, release configuration, secret handling, and ARM64-only invocation. Add resource telemetry (memory, swap, disk, and container usage) during compilation so a runner interruption can be distinguished from a normal build-command failure where logs remain available.
 - Do not simply rerun the unchanged combined step: runs #24 and #27 have the same missing-log/incomplete-step signature. Do not reduce release hardening or change ABI to work around this.
+
+
+## 2026-12-05 — Hosted-runner interruption diagnostics
+
+- Two ARM64 workflow attempts (#24 and #27) ended after approximately two hours while GitHub still reported the main combined build step as `in_progress`. Their later failure-diagnostic steps never ran, their job logs returned `BlobNotFound`, and no run artifacts were listed. The exact command and root cause are unknown.
+- The workflow already requests the documented six-hour standard hosted-runner job limit; do not assume the two-hour cutoff is a configured workflow timeout.
+- The latest workflow adds a 14 GiB Docker memory limit on the standard 16 GiB public Ubuntu runner, leaving headroom for the host. It records host memory/disk and Docker container usage once per minute and inspects Docker's `OOMKilled` state after exit.
+- On the next failed run, inspect both `Kitsune-arm64-build-log` files: `kitsune-build.log` and `kitsune-resource.log`. A Docker OOM should now leave the host runner able to upload diagnostics. If both logs/artifacts are still absent and the step remains `in_progress`, investigate GitHub runner/infrastructure interruption rather than guessing at a compiler failure.
+- Latest source workflow commits: `c1d3dd1d25978553e8cd9f15f065e22e10a85071` and formatting correction `c1bf51003ea52094c64ed42b016072fefbc4b3d4`. Latest validation run: #29, `47546861904`. No APK success is claimed.
