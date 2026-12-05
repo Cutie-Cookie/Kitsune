@@ -13,19 +13,13 @@ executed directly.
 diff --git a/python/mozbuild/mozbuild/mozconfig.py b/python/mozbuild/mozbuild/mozconfig.py
 --- a/python/mozbuild/mozbuild/mozconfig.py
 +++ b/python/mozbuild/mozbuild/mozconfig.py
-@@ -130,7 +130,7 @@
-         # Since mozconfig_loader is a shell script, running it "normally"
-         # actually leads to two shell executions on Windows. Avoid this by
-         # directly calling sh mozconfig_loader.
+@@ -133,1 +133,1 @@
 -        shell = "sh"
 +        shell = "bash" if sys.platform != "win32" else "sh"
-         env = dict(os.environ)
-         env["PYTHONIOENCODING"] = "utf-8"
- 
 diff --git a/python/mozbuild/mozbuild/mozconfig_loader b/python/mozbuild/mozbuild/mozconfig_loader
 --- a/python/mozbuild/mozbuild/mozconfig_loader
 +++ b/python/mozbuild/mozbuild/mozconfig_loader
-@@ -1 +1 @@
+@@ -1,1 +1,1 @@
 -#!/bin/sh
 +#!/bin/bash
 --
