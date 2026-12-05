@@ -106,3 +106,14 @@ Priorities are ordered by dependencies, not by visual appeal.
 - [x] Pin `IRONFOX_BUILD=/app/build` in the build container in addition to `IRONFOX_ROOT=/app`.
 - [ ] Confirm the next run no longer targets the runner-host path and proceeds into source acquisition, prebuild, ARM64 compilation, signing verification, and artifact upload.
 - Commit: `3198fb5f3923c2b32d42cc115895ad97b734af8a`.
+
+
+## CI runtime optimization follow-up — 2026-12-05
+
+- [x] Add a bounded Gradle user-home cache to the trusted ARM64 workflow.
+- [x] Add stage timing and a short-retention failure log artifact.
+- [x] Enforce exactly `arm64-v8a` in the produced APK.
+- [ ] Verify cache save/restore and all new workflow checks in run #26 (`47529156191`).
+- [ ] Build and digest-pin a versioned Fedora builder image in GHCR after the current workflow changes are validated.
+- [ ] Evaluate Mozilla sccache without changing release optimization or hardening flags.
+- Source archive caching is intentionally not planned: the current downloader removes its temporary archive staging directory after source acquisition.
