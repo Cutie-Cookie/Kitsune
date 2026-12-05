@@ -709,3 +709,14 @@ Inspected on `dev` without modifying source files:
 - Corrected only that exact prebuild substitution to write `MOZ_APP_VENDOR", "Kitsune"` instead. Source commit: `50122eedf734a32594e6edb950f72ac12843782c`.
 - No security/privacy options or inherited hardening were changed. No APK was produced by run `47513988457`.
 - Validation performed: inspected the failed job's full log, read the exact prebuild substitution and both Kitsune vendor declarations, and confirmed the source branch head before editing. A new workflow run is expected from the source commit; verify it actually starts and then check configure, compile, package, ABI, signing fingerprint, and artifact stages. This source edit has not yet been runtime-validated.
+
+
+## 2026-12-05 — microG Maven dependency resolution
+
+- Source branch baseline: `dev` head `50122eedf734a32594e6edb950f72ac12843782c`.
+- ARM64 Actions run `47515175781` / job `145658996680` passed source acquisition, prebuild, Gecko configuration, Phoenix preparation, and reached the inherited microG/GmsCore build.
+- Failure occurred while Gradle configured GmsCore's root buildscript classpath. It reported numerous established Maven Central artifacts as unavailable from the local Maven cache, Maven Central, and Google's Android Maven repository (including Kotlin Gradle Plugin 1.9.22, Wire 6.4.6, Guava 33.3.1-jre, protobuf 3.25.5, Dagger 2.28.3, and others). No source compilation began and no APK was produced.
+- Inspected the exact pinned GmsCore source commit `f686900c68aa84d1605b52304f6615f3593c6f50`; its buildscript declares `mavenCentral()` and `google()`. Inspected `patches/microg-localize-maven.patch`, which adds the local Maven repository but had no alternate Central endpoint.
+- Added Google's documented Google Cloud Storage mirror of Maven Central ahead of `mavenCentral()` in both GmsCore buildscript and subproject repositories, retaining the original Maven Central and Google repositories as fallbacks. Reference: https://storage-download.googleapis.com/maven-central/index.html (mirror availability is not guaranteed; it is a third-party mirror, not an official Google product).
+- Source commit: `881922407e9ee3efce02fc760d6c6bdb4b1e8b8b` — `fix: add Maven Central mirror for microG build`.
+- Validation so far: inspected the full failing Gradle resolution output, exact pinned GmsCore buildscript repository declarations, and current localize-maven patch. Patch application and mirror resolution must be confirmed by the next Actions run. No dependency was removed, no feature was disabled, and no signing checks were reached.
