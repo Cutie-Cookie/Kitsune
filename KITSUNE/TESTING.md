@@ -185,3 +185,11 @@ Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
 - Run #3: https://github.com/Cutie-Cookie/Kitsune/actions/runs/47458203646 (job `145476903781`).
 - Runner disk cleanup and Fedora toolchain image build both completed successfully.
 - Source acquisition/prebuild/ARM64 compile/sign is currently active. No completion or APK artifact is confirmed yet.
+
+## 2026-12-05 — Third ARM64 CI failure and correction
+
+- Run #3 (`47458203646`, job `145476903781`) completed with failure after runner cleanup, container image creation, source acquisition, and prebuild all succeeded.
+- The terminating error was the inherited `scripts/build-if.sh` allow-list rejecting the intentionally configured `IRONFOX_NAME=Kitsune`. The preceding Git dubious-ownership diagnostic did not terminate the step; execution continued until the explicit branding validation returned failure.
+- Minimal correction on `dev`: commit `7dc8d5a8091083a0cd1961954cfd1a4f62cad35f` extends only the accepted display-name values to include `Kitsune` and `Kitsune Nightly`. Release channel and build target validation remain unchanged.
+- A workflow comment commit `4e1fe2ffdf23013d40ba74f5e9f51cd9728c5f4f` triggered a fresh run against the corrected `dev` head.
+- Run #3 uploaded no artifact. No APK compilation/signing success is claimed. Continue with full logs and artifact validation on the new run; require package `dev.kitsune.browser`, only `arm64-v8a`, the expected certificate SHA-256, and a calculated APK SHA-256 before handoff.
