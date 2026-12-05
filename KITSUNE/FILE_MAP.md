@@ -127,3 +127,6 @@ The keystore and its Base64 representation are generated deliverables, not repos
 
 
 - Updated `.github/workflows/kitsune-arm64-build.yml` in commit `f02c60789df134fab4517ce7e133a4f67350c9ab`: requires `KITSUNE_SAFE_BROWSING_API_KEY`, creates a mode-600 temporary key file for `IRONFOX_SB_GAPI_KEY_FILE`, and restores host runner ownership of the bind-mounted workspace after Docker exits.
+
+
+- Updated `.github/workflows/kitsune-arm64-build.yml` in commit `4e4f779fd949c11c409943eb03020cc2ec511d0d` to pass `IRONFOX_ROOT=/app` into the Docker container, ensuring inherited build scripts use the bind-mounted workspace path rather than a runner-host path.
