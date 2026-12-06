@@ -171,3 +171,8 @@ The keystore and its Base64 representation are generated deliverables, not repos
 ## CI runner-interruption response — 2026-12-05
 
 - `.github/workflows/kitsune-arm64-build.yml` — split the single long source/prebuild/build/sign operation into distinct source acquisition, prebuild, compile/sign, and APK verification steps sharing one persistent Fedora container. Applies Docker limits of 3 CPUs, 12 GiB RAM, and 14 GiB RAM+swap; caches actual Gradle/Cargo dependency directories; collects Docker/host diagnostics; retains ARM64-only ABI and release-certificate checks.
+
+
+## 2026-12-06 — Gecko link memory cap
+
+- `configs/mozconfigs/build.mozconfig` — added `mk_add_options MOZ_PARALLEL_BUILD=2` to align Mozilla's job count with the 12 GiB Docker memory budget on the standard GitHub runner. Full release optimization and hardening flags are unchanged.
