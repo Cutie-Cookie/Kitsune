@@ -128,3 +128,10 @@ Runner resource headroom is now deliberately larger: Docker is limited to 3 CPUs
 The dependency cache now targets the actual inherited locations from `scripts/env_common.sh`: `build/.gradle`, `build/gradle/cache`, `build/.cargo/registry`, and `build/.cargo/git`. The previous `build/home/.gradle` path was not the configured Gradle user home. No source trees, Gecko object directories, Maven-local outputs, credentials, or signing files are cached.
 
 Failure diagnostics include the build-step log, host memory/disk snapshots, Docker stats, and final container state including `OOMKilled`, exit code, configured memory, and CPU quota. A hosted-runner communication loss may still prevent later steps and artifact upload; this workflow change improves stage visibility and host headroom but cannot guarantee recovery from total VM loss.
+
+
+### Confirmed ARM64 CI memory failure and correction — 2026-12-06
+
+Run #31's retained diagnostic artifact proves that the earlier `libxul.so` linker failure was caused by a container OOM. The standard GitHub runner exposes 15.6 GiB host RAM; Gecko auto-selected four jobs from that host figure, while the build container had a 12 GiB memory limit. The container stayed at 100% of that limit through the link and Docker recorded `OOMKilled=true`. Host telemetry also showed swap pressure. The `basic_ios::clear` elfhack message is therefore treated as a consequence of the killed link process, not as proof of a standalone LLVM/LLD bug.
+
+The current correction is `mk_add_options MOZ_PARALLEL_BUILD=2` in `configs/mozconfigs/build.mozconfig`, using Mozilla's documented mozconfig parallelism setting. This reduces concurrent build work without changing full LTO, `-O3`, Rust optimization, hardening, stripping, or the single-ABI release target. Validation is pending the next run.
