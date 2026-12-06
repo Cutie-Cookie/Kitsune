@@ -390,3 +390,16 @@ Workflow path: `.github/workflows/kitsune-arm64-build.yml` on `dev`.
 - Actions cache paths are aligned to `scripts/env_common.sh`: `build/.gradle`, `build/gradle/cache`, `build/.cargo/registry`, and `build/.cargo/git`.
 - Workflow syntax has been reviewed from the committed file, but no hosted run has yet validated execution, cache hits, resource limits, APK output, signature, or artifact upload.
 - Next authorized run must be checked for the exact stage that fails, runner annotation, Docker `OOMKilled`/exit code, host memory/disk snapshots, and whether diagnostics upload completes. Verify APK package ID, sole ABI `arm64-v8a`, certificate fingerprint, and SHA-256 before claiming success.
+
+
+## Run #31 — confirmed container OOM at Gecko link (2026-12-05)
+
+- Run: `47563727169`; job: `145810736765`; source commit: `1002a244e3b77fd20a86e1dab30bf261260b2c38`.
+- Source acquisition and prebuild both completed successfully. The compile/sign step failed during `toolkit/library/build/libxul.so`; APK verification and upload were skipped.
+- Downloaded diagnostic artifact `15956470739` and inspected both `kitsune-build.log` and `kitsune-resource.log`.
+- Build log: `Parallelism determined by memory: using 4 jobs for 4 cores based on 15.6 GiB RAM and estimated job size of 1.0 GiB`.
+- Docker telemetry: repeated samples at `12GiB / 12GiB` (100%); host had approximately 2.8 GiB available and 2.0 GiB of 3.0 GiB swap in use near failure. Final `docker inspect`: `OOMKilled=true`, `MemoryLimit=12884901888` (12 GiB).
+- Final build output: `Failed to hack ../../../dist/bin/libxul.so: basic_ios::clear: iostream error`, followed by clang++ linker exit 1. This is consistent with the process being killed under the confirmed container memory limit; no LLVM crash/backtrace was found in the captured log.
+- Corrective source commit: `0837b87d302034d96bd0a9d7705ce4de7803fe8a`, adding `mk_add_options MOZ_PARALLEL_BUILD=2` to `configs/mozconfigs/build.mozconfig`. This is Mozilla's documented way to cap build parallelism. It retains full LTO, `-O3`, hardening, pinned Gecko, and the sole `arm64-v8a` target.
+- Next validation: confirm the next build reports 2 parallel jobs, observe peak container/host memory through the link, and then verify APK package ID, sole ABI, certificate fingerprint, and SHA-256 if compilation succeeds.
+- No APK, signature, runtime, or build success is claimed by this diagnosis.
