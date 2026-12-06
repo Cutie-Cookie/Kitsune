@@ -1590,7 +1590,7 @@ fi
 readonly IRONFOX_COMPILER_FLAGS_OVERRIDE
 
 # Compiler flags
-readonly IRONFOX_COMPILER_FLAGS_DEFAULT='-DNDEBUG -O3 -flto=full -fstack-clash-protection -fstack-protector-strong -ftrivial-auto-var-init=zero -fwrapv'
+readonly IRONFOX_COMPILER_FLAGS_DEFAULT='-DNDEBUG -O3 -fstack-clash-protection -fstack-protector-strong -ftrivial-auto-var-init=zero -fwrapv'
 if [[ -z "${IRONFOX_COMPILER_FLAGS+x}" ]] || [[ "${IRONFOX_COMPILER_FLAGS}" == "" ]] || [[ "${IRONFOX_COMPILER_FLAGS}" == "null" ]]; then
   IRONFOX_COMPILER_FLAGS="${IRONFOX_COMPILER_FLAGS_DEFAULT}"
 elif [[ "${IRONFOX_COMPILER_FLAGS_OVERRIDE}" == 1 ]]; then
