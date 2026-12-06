@@ -925,3 +925,13 @@ Updated `.github/workflows/kitsune-arm64-build.yml`:
 - Confirm the log says two parallel jobs; inspect resource telemetry at `libxul.so`.
 - If the build succeeds, verify APK package ID, exactly one native ABI (`arm64-v8a`), expected release certificate fingerprint, and SHA-256. Do not publish.
 - If it fails, use the new logs and resource evidence before making another change.
+
+
+## 2026-12-06 — ARM64 OOM fix validation trigger investigation
+
+- Verified source branch `dev` head before this session's CI guard: `0837b87d302034d96bd0a9d7705ce4de7803fe8a`; the previous latest run was #31 (`47563727169`) on older source commit `1002a244e3b77fd20a86e1dab30bf261260b2c38`.
+- Inspected the active workflow trigger configuration: pushes to `dev` trigger the ARM64 workflow except documentation-only paths; manual `workflow_dispatch` is also enabled.
+- The connected GitHub toolset exposes workflow inspection and failed-job reruns, but does not expose the Actions workflow-dispatch endpoint. Added a useful preflight guard to `.github/workflows/kitsune-arm64-build.yml` that checks `configs/mozconfigs/build.mozconfig` contains exactly `mk_add_options MOZ_PARALLEL_BUILD=2` before any expensive build setup.
+- Source commit: `192bf23a8ec56e0c4ad3d54ba66906664206246e` (`ci: validate Gecko parallelism before ARM64 build`). Verified `dev` points to this commit and read back the updated workflow.
+- Queried GitHub Actions runs for the new commit and for runs created after the commit; no run is currently registered. Therefore the push did not produce an observable run in the available API. Possible event suppression by the integration's authentication mechanism is not proven; do not claim that the build started.
+- No old run was rerun because it would build the pre-fix source commit. No APK/build/signature success is claimed. Next required action is a genuine manual dispatch for workflow `kitsune-arm64-build.yml` on branch `dev`, or an equivalent user-authenticated push event. The connected toolset currently lacks the dispatch operation.
