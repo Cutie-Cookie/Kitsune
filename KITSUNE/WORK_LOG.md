@@ -890,3 +890,38 @@ Updated `.github/workflows/kitsune-arm64-build.yml`:
 - CPU cap may increase wall-clock time; compare stage durations against the previous ~2h interruption.
 - If runner communication loss recurs despite headroom, investigate GitHub-hosted runner/network infrastructure and consider a larger runner only after evaluating cost.
 - Next: trigger one revised ARM64 run, inspect the failing stage and diagnostic artifact, then verify the signed APK's package ID, sole ABI, certificate fingerprint, and SHA-256. Do not publish.
+
+
+## 2026-12-06 — Confirm and correct ARM64 Gecko linker OOM
+
+### Baseline and evidence
+- Source branch head before the fix: `1002a244e3b77fd20a86e1dab30bf261260b2c38`.
+- Planning branch head before this update: `027d6685505633016f883d4bb4c04057256ad743`.
+- Run #31: `47563727169`; job: `145810736765`; diagnostic artifact: `15956470739`.
+- Downloaded and inspected both artifact files: `kitsune-build.log` and `kitsune-resource.log`.
+- Confirmed the build auto-selected four parallel jobs based on 15.6 GiB host RAM, although the Docker container was limited to 12 GiB.
+- Resource samples repeatedly show the container at 12 GiB / 12 GiB (100%) during the `libxul.so` link. Host telemetry showed about 2.8 GiB available RAM and 2.0 GiB swap in use near failure. Final Docker inspection explicitly reports `OOMKilled=true`, `MemoryLimit=12884901888`.
+- The final `basic_ios::clear: iostream error` / clang++ link failure is treated as a consequence of the container OOM. The captured logs contain no LLVM crash backtrace. This replaces the earlier unconfirmed LLVM/LLD-crash hypothesis.
+
+### Research
+- Read Mozilla's current Firefox build documentation for mozconfig parallel compilation. It documents `mk_add_options MOZ_PARALLEL_BUILD=4` as the supported control for limiting parallel build jobs.
+- Verified `configs/mozconfigs/ironfox.mozconfig` sources `configs/mozconfigs/build.mozconfig` for the Gecko native build stage. Therefore the correction belongs in the project-owned build mozconfig, not as an ad-hoc shell override.
+- Confirmed standard public GitHub-hosted Ubuntu runners provide 4 vCPUs and 16 GB RAM; larger runners have higher memory but are a paid/plan-dependent alternative. We should first fix the host/container detection mismatch without requiring paid infrastructure.
+
+### Source change
+- Updated `configs/mozconfigs/build.mozconfig` to add `mk_add_options MOZ_PARALLEL_BUILD=2`.
+- Source commit: `0837b87d302034d96bd0a9d7705ce4de7803fe8a`.
+- This preserves full LTO, `-O3 -ftree-vectorize`, Rust optimization, security/STL hardening, stripping, pinned Gecko source, signing, and the strict `arm64-v8a` package target.
+- No linker, optimization, hardening, ABI, package ID, or signing setting was weakened.
+
+### Documentation and validation
+- Updated README, architecture, decisions (D-017), file map, testing, roadmap, and this work log on `kitsune/plan`.
+- Planning documentation records the confirmed cause and pending validation.
+- Static review confirms the new setting is loaded by the Gecko build mozconfig. A hosted CI run is required to prove Mozilla selects two jobs and that the link completes.
+- The source push triggers the existing ARM64 workflow. No build success, APK, package identity, ABI, signature, checksum, or device runtime result is claimed yet.
+
+### Next
+- Inspect the new run without waiting for another prompt.
+- Confirm the log says two parallel jobs; inspect resource telemetry at `libxul.so`.
+- If the build succeeds, verify APK package ID, exactly one native ABI (`arm64-v8a`), expected release certificate fingerprint, and SHA-256. Do not publish.
+- If it fails, use the new logs and resource evidence before making another change.
