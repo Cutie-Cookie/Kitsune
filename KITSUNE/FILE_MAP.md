@@ -176,3 +176,11 @@ The keystore and its Base64 representation are generated deliverables, not repos
 ## 2026-12-06 — Gecko link memory cap
 
 - `configs/mozconfigs/build.mozconfig` — added `mk_add_options MOZ_PARALLEL_BUILD=2` to align Mozilla's job count with the 12 GiB Docker memory budget on the standard GitHub runner. Full release optimization and hardening flags are unchanged.
+
+## 2026-12-06 — Android non-PGO LTO and runner memory correction
+
+| Path | Change |
+| --- | --- |
+| `scripts/env_common.sh` | Removed `-flto=full` from the default compiler flags. The default retains `-DNDEBUG`, `-O3`, stack-clash protection, stack protector, zero-initialized automatic variables, and `-fwrapv`. |
+| `configs/mozconfigs/build.mozconfig` | Removed forced `--enable-lto=full` and `MOZ_LTO=full`. Keeps `-O3 -ftree-vectorize`, Rust optimization, `MOZ_PARALLEL_BUILD=2`, hardening, and stripping. LTO remains off until a real PGO profile-use pipeline is implemented and validated. |
+| `.github/workflows/kitsune-arm64-build.yml` | Restored container memory limits to 12 GiB RAM / 14 GiB combined memory+swap after removing the memory-intensive non-PGO Full LTO link, preserving hosted-runner headroom. |
