@@ -33,7 +33,7 @@ Every work session that changes or investigates the project must be recorded her
 - Working source branch: `dev`
 - Planning branch: `kitsune/plan`
 - Source version inherited at the start of the rebrand: IronFox / Gecko `161.0.1`
-- Current source branch head recorded in this notebook: `c1bf51003ea52094c64ed42b016072fefbc4b3d4`
+- Current source branch head recorded in this notebook: `0837b87d302034d96bd0a9d7705ce4de7803fe8a`
 
 Treat GitHub branch heads as mutable. Always verify the current branch and commit before applying a change; update this notebook after it.
 
@@ -63,3 +63,12 @@ Treat GitHub branch heads as mutable. Always verify the current branch and commi
 6. Do not cache prebuild-mutated Gecko source or object directories until correctness and disk usage are proven.
 
 The workflow changes were committed to `dev` as `74c01c1f9e9a40567295485bf660f735661dc9eb` and `bdf4c70d03ac746493106077493f0ee2c9529019`. Run #26 (`47529156191`) was triggered by the latter and was pending when this note was written. No APK, compilation, signature, or artifact success is claimed.
+
+
+## ARM64 linker OOM diagnosis — 2026-12-06
+
+- Run #31 (`47563727169`, job `145810736765`) produced its first complete diagnostics artifact (`15956470739`). The container reported `OOMKilled=true`, with a 12 GiB memory limit.
+- Resource samples show the container pinned at 12 GiB and 100% of its limit during the `libxul.so` link. Host RAM and swap were also under pressure.
+- The build log says Mozilla selected 4 parallel jobs based on 15.6 GiB host RAM, although the Docker build container was capped at 12 GiB. This host/container memory-detection mismatch is the confirmed cause of the link-stage termination; the `basic_ios::clear` message is downstream noise, not evidence of an LLVM defect.
+- Source commit `0837b87d302034d96bd0a9d7705ce4de7803fe8a` adds documented Mozilla mozconfig setting `mk_add_options MOZ_PARALLEL_BUILD=2` to `configs/mozconfigs/build.mozconfig`. Full LTO, `-O3`, hardening, and ARM64-only packaging remain unchanged.
+- Run #32 is expected to validate that Mozilla selects 2 jobs and completes the Gecko link within the existing 12 GiB container limit. No build or APK success is claimed until observed.
