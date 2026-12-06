@@ -44,10 +44,11 @@ export MOZ_SECURITY_HARDENING=1
 # The container is memory-limited; Mozilla's automatic detection otherwise sees host RAM and over-parallelizes.
 mk_add_options MOZ_PARALLEL_BUILD=2
 
-# Enable performance optimizations
-ac_add_options --enable-lto='full'
+# Enable performance optimizations.
+# Do not force LTO for Android builds without a real PGO profile. Mozilla disabled
+# LTO for non-PGO Android opt builds because it caused a 70-90% build-time regression.
+# Shipping PGO builds can enable LTO when a validated profile-use pipeline exists.
 ac_add_options --enable-optimize='-O3 -ftree-vectorize'
-export MOZ_LTO='full'
 export MOZ_OPTIMIZE_FLAGS='-O3 -ftree-vectorize'
 export RUSTC_OPT_LEVEL=3
 
