@@ -108,7 +108,7 @@ jobs:
         run: |
           set -euo pipefail
           docker run --detach --name kitsune-arm64-build \
-            --cpus=3 --memory=13g --memory-swap=16g \
+            --cpus=3 --memory=12g --memory-swap=14g \
             --user "$(id -u):$(id -g)" \
             --volume "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" \
             --volume "$KITSUNE_SIGNING_DIR:$KITSUNE_SIGNING_DIR:ro" \
