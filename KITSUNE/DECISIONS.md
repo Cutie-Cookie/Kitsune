@@ -233,3 +233,16 @@ The user confirmed on 2026-12-05 that all four repository secrets have been conf
 **Trade-off:** The container may compile more slowly and may hit its own memory cap. That is preferable to allowing the build to consume nearly all host resources and silently take the runner offline. This is not considered a confirmed root-cause fix until a subsequent run records its resource and container diagnostics.
 
 **Cache paths:** `build/.gradle`, `build/gradle/cache`, `build/.cargo/registry`, and `build/.cargo/git`, matching `scripts/env_common.sh`. Do not cache prepared source/object trees, Maven-local outputs, or signing material.
+
+
+## D-017 — Bound Gecko build parallelism to the container memory budget
+
+**Status:** Accepted; validation pending.
+
+**Context:** ARM64 CI run #31 used a standard 16 GiB GitHub-hosted runner and a 12 GiB Docker memory limit. Mozilla's automatic parallelism detection saw the host's 15.6 GiB RAM and chose four jobs. Resource telemetry then showed the container pinned at 12 GiB through the `libxul.so` link, and Docker reported `OOMKilled=true`.
+
+**Decision:** Set `mk_add_options MOZ_PARALLEL_BUILD=2` in `configs/mozconfigs/build.mozconfig`. This uses Mozilla's documented mozconfig mechanism to prevent host-memory detection from overcommitting the smaller container budget.
+
+**Preserved:** Full LTO, `-O3 -ftree-vectorize`, Rust optimization, security/STL hardening, stripping, pinned source revisions, signing configuration, and ARM64-only APK packaging. No security control or release optimization was disabled.
+
+**Validation required:** The next CI run must show Mozilla selecting two jobs and must complete the Gecko link without container OOM. If still insufficient, use new telemetry before any further adjustment; do not disable LTO or lower optimization as a first response.
