@@ -40,6 +40,10 @@ ac_add_options --enable-hardening
 ac_add_options --enable-stl-hardening
 export MOZ_SECURITY_HARDENING=1
 
+# Bound Gecko build parallelism to the memory available in the standard GitHub Actions runner.
+# The container is memory-limited; Mozilla's automatic detection otherwise sees host RAM and over-parallelizes.
+mk_add_options MOZ_PARALLEL_BUILD=2
+
 # Enable performance optimizations
 ac_add_options --enable-lto='full'
 ac_add_options --enable-optimize='-O3 -ftree-vectorize'
