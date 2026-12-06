@@ -29,6 +29,230 @@ jobs:
           ref: dev
           persist-credentials: false
 
+      - name: Verify Gecko linker parallelism limit
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! grep -Eq '^[[:space:]]*mk_add_options[[:space:]]+MOZ_PARALLEL_BUILD=2[[:space:]]*        shell: bash
+        run: |
+          set -euo pipefail
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /opt/ghc \
+            /usr/local/share/boost \
+            /usr/local/lib/android/sdk \
+            /usr/local/.ghcup \
+            /usr/share/swift \
+            /opt/microsoft \
+            /usr/local/share/powershell \
+            /usr/local/share/chromium \
+            /opt/hostedtoolcache/CodeQL
+          docker system prune --all --force
+          df -h
+          available_kb="$(df -Pk "$GITHUB_WORKSPACE" | awk 'NR == 2 { print $4 }')"
+          required_kb=$((45 * 1024 * 1024))
+          if (( available_kb < required_kb )); then
+            echo "::error::Insufficient runner disk after cleanup. Need at least 45 GiB free for this Firefox/Gecko build."
+            exit 1
+          fi
+
+      # These are the actual dependency locations configured by scripts/env_common.sh.
+      # Never cache prepared Gecko source/object trees or signing material.
+      - name: Restore Gradle and Cargo dependency caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/.gradle
+            build/gradle/cache
+            build/.cargo/registry
+            build/.cargo/git
+          key: kitsune-deps-v2-${{ runner.os }}-arm64-${{ hashFiles('scripts/versions.sh', '**/*.gradle', '**/*.gradle.kts', '**/gradle-wrapper.properties', '**/libs.versions.toml', 'configs/mozconfigs/**') }}
+          restore-keys: |
+            kitsune-deps-v2-${{ runner.os }}-arm64-
+
+      - name: Build Fedora toolchain image
+        run: docker build --pull -f Containerfile -t kitsune-builder:ci .
+
+      - name: Prepare protected signing inputs
+        shell: bash
+        env:
+          KITSUNE_ANDROID_KEYSTORE_BASE64: ${{ secrets.KITSUNE_ANDROID_KEYSTORE_BASE64 }}
+          KITSUNE_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.KITSUNE_ANDROID_KEYSTORE_PASSWORD }}
+          KITSUNE_ANDROID_KEY_ALIAS: ${{ secrets.KITSUNE_ANDROID_KEY_ALIAS }}
+          KITSUNE_ANDROID_KEY_PASSWORD: ${{ secrets.KITSUNE_ANDROID_KEY_PASSWORD }}
+          KITSUNE_SAFE_BROWSING_API_KEY: ${{ secrets.KITSUNE_SAFE_BROWSING_API_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          signing_dir="$(mktemp -d /tmp/kitsune-signing.XXXXXX)"
+          : "${KITSUNE_ANDROID_KEYSTORE_BASE64:?Missing KITSUNE_ANDROID_KEYSTORE_BASE64}"
+          : "${KITSUNE_ANDROID_KEYSTORE_PASSWORD:?Missing KITSUNE_ANDROID_KEYSTORE_PASSWORD}"
+          : "${KITSUNE_ANDROID_KEY_ALIAS:?Missing KITSUNE_ANDROID_KEY_ALIAS}"
+          : "${KITSUNE_ANDROID_KEY_PASSWORD:?Missing KITSUNE_ANDROID_KEY_PASSWORD}"
+          : "${KITSUNE_SAFE_BROWSING_API_KEY:?Missing KITSUNE_SAFE_BROWSING_API_KEY}"
+          if [[ "$KITSUNE_ANDROID_KEY_ALIAS" != "kitsune-release" ]]; then
+            echo "::error::Unexpected Kitsune signing alias."
+            exit 1
+          fi
+
+          printf "%s" "$KITSUNE_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$signing_dir/kitsune-release.p12"
+          printf "%s" "$KITSUNE_ANDROID_KEYSTORE_PASSWORD" > "$signing_dir/keystore-password.txt"
+          printf "%s" "$KITSUNE_ANDROID_KEY_PASSWORD" > "$signing_dir/key-password.txt"
+          printf "%s" "$KITSUNE_SAFE_BROWSING_API_KEY" > "$signing_dir/safe-browsing-api-key.txt"
+          chmod 600 "$signing_dir/"*
+
+          mkdir -p "$GITHUB_WORKSPACE/build/home"
+          touch "$GITHUB_WORKSPACE/build/set-hook"
+          if [[ -e "$GITHUB_WORKSPACE/env_override.sh" ]]; then
+            echo "::error::Unexpected pre-existing env_override.sh; refusing to overwrite it."
+            exit 1
+          fi
+          printf 'export IRONFOX_SB_GAPI_KEY_FILE=%q\n' "$signing_dir/safe-browsing-api-key.txt" > "$GITHUB_WORKSPACE/env_override.sh"
+          chmod 600 "$GITHUB_WORKSPACE/env_override.sh"
+          printf 'KITSUNE_SIGNING_DIR=%s\n' "$signing_dir" >> "$GITHUB_ENV"
+
+      - name: Start resource-limited Fedora build container
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Leave one of the runner's four vCPUs and at least ~4 GiB of RAM
+          # available to the GitHub runner, Docker daemon, and artifact uploader.
+          docker run --detach --name kitsune-arm64-build \
+            --cpus=3 \
+            --memory=12g \
+            --memory-swap=14g \
+            --user "$(id -u):$(id -g)" \
+            --volume "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" \
+            --volume "$KITSUNE_SIGNING_DIR:$KITSUNE_SIGNING_DIR:ro" \
+            --workdir "$GITHUB_WORKSPACE" \
+            --env "IRONFOX_ROOT=$GITHUB_WORKSPACE" \
+            --env "IRONFOX_BUILD=$GITHUB_WORKSPACE/build" \
+            --env "HOME=$GITHUB_WORKSPACE/build/home" \
+            --env "IRONFOX_ANDROID_KEYSTORE=$KITSUNE_SIGNING_DIR/kitsune-release.p12" \
+            --env "IRONFOX_ANDROID_KEYSTORE_PASS_FILE=$KITSUNE_SIGNING_DIR/keystore-password.txt" \
+            --env "IRONFOX_ANDROID_KEYSTORE_KEY_ALIAS=kitsune-release" \
+            --env "IRONFOX_ANDROID_KEYSTORE_KEY_PASS_FILE=$KITSUNE_SIGNING_DIR/key-password.txt" \
+            --env "KITSUNE_SAFE_BROWSING_KEY_FILE=$KITSUNE_SIGNING_DIR/safe-browsing-api-key.txt" \
+            --env "IRONFOX_RELEASE=1" \
+            --env "IRONFOX_SIGN_SKIP_ADB=1" \
+            kitsune-builder:ci sleep infinity
+
+      - name: Acquire pinned Gecko and Android sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec kitsune-arm64-build /bin/bash -euo pipefail -c '
+            if [[ ! -s "$KITSUNE_SAFE_BROWSING_KEY_FILE" || ! -r "$KITSUNE_SAFE_BROWSING_KEY_FILE" ]]; then
+              echo "::error::Safe Browsing key file is not readable inside the build container."
+              exit 1
+            fi
+            mkdir -p build
+            touch build/set-hook
+            ./scripts/get_sources.sh
+          ' 2>&1 | tee -a build/kitsune-build.log
+
+      - name: Apply Kitsune overlays and prepare source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec kitsune-arm64-build /bin/bash -euo pipefail -c './scripts/prebuild.sh' \
+            2>&1 | tee -a build/kitsune-build.log
+
+      - name: Compile and sign ARM64 APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec kitsune-arm64-build /bin/bash -euo pipefail -c './scripts/build.sh arm64' \
+            2>&1 | tee -a build/kitsune-build.log &
+          build_pid=$!
+          while kill -0 "$build_pid" 2>/dev/null; do
+            {
+              printf '[%s] Host resources\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+              free -h
+              df -h "$GITHUB_WORKSPACE"
+              docker stats --no-stream kitsune-arm64-build || true
+            } >> build/kitsune-resource.log 2>&1
+            sleep 30
+          done
+          wait "$build_pid"
+
+      - name: Verify APK identity, ABI, and release signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec kitsune-arm64-build /bin/bash -euo pipefail -c '
+            source ./scripts/env.sh
+            test -s "$IRONFOX_OUTPUTS_ARM64"
+            "$IRONFOX_APKSIGNER" verify --verbose --print-certs "$IRONFOX_OUTPUTS_ARM64"
+
+            mapfile -t packaged_abis < <(unzip -Z1 "$IRONFOX_OUTPUTS_ARM64" | awk -F/ '\''$1 == "lib" && NF >= 3 { print $2 }'\'' | sort -u)
+            if [[ "${#packaged_abis[@]}" -ne 1 || "${packaged_abis[0]}" != "arm64-v8a" ]]; then
+              printf "ERROR: Expected only arm64-v8a native libraries; found: %s\\n" "${packaged_abis[*]:-(none)}" >&2
+              exit 1
+            fi
+            echo "Verified APK native ABI set: arm64-v8a"
+
+            actual_fingerprint="$("$IRONFOX_APKSIGNER" verify --print-certs "$IRONFOX_OUTPUTS_ARM64" | awk -F": " "/Signer #1 certificate SHA-256 digest/ { print tolower(\\$2); exit }")"
+            expected_fingerprint="dce49e5a0ab9643e8c71e3fb7bd8c40ecc9084211b55d7ec863e09abb985a538"
+            if [[ "$actual_fingerprint" != "$expected_fingerprint" ]]; then
+              echo "ERROR: APK signing certificate fingerprint does not match the Kitsune release key." >&2
+              exit 1
+            fi
+
+            mkdir -p "$IRONFOX_OUTPUTS_APK"
+            cp "$IRONFOX_OUTPUTS_ARM64" "$IRONFOX_OUTPUTS_APK/Kitsune-$IRONFOX_VERSION-arm64-v8a.apk"
+            sha256sum "$IRONFOX_OUTPUTS_APK/Kitsune-$IRONFOX_VERSION-arm64-v8a.apk"
+          ' 2>&1 | tee -a build/kitsune-build.log
+
+      - name: Capture container diagnostics
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p build
+          {
+            date -u
+            docker inspect kitsune-arm64-build --format 'ContainerExitCode={{.State.ExitCode}} OOMKilled={{.State.OOMKilled}} Error={{.State.Error}} MemoryLimit={{.HostConfig.Memory}} CpuQuota={{.HostConfig.CpuQuota}}' 2>&1 || true
+            docker stats --no-stream kitsune-arm64-build 2>&1 || true
+            free -h
+            df -h "$GITHUB_WORKSPACE"
+          } >> build/kitsune-resource.log
+
+      - name: Upload build diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kitsune-arm64-build-diagnostics
+          path: |
+            build/kitsune-build.log
+            build/kitsune-resource.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload signed ARM64 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kitsune-arm64-v8a
+          path: outputs/apk/Kitsune-*-arm64-v8a.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Clean up signing material and container
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          docker rm --force kitsune-arm64-build >/dev/null 2>&1
+          sudo chown -R "$(id -u):$(id -g)" "$GITHUB_WORKSPACE"
+          rm -f "$GITHUB_WORKSPACE/env_override.sh"
+          if [[ -n "${KITSUNE_SIGNING_DIR:-}" ]]; then
+            rm -rf "$KITSUNE_SIGNING_DIR"
+          fi
+ configs/mozconfigs/build.mozconfig; then
+            echo "::error::Expected MOZ_PARALLEL_BUILD=2 in configs/mozconfigs/build.mozconfig to keep Gecko linking within the container memory limit."
+            exit 1
+          fi
+          echo "Verified Gecko parallel build limit: 2 jobs"
+
       - name: Reclaim runner disk space
         shell: bash
         run: |
