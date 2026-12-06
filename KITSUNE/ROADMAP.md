@@ -144,3 +144,11 @@ Priorities are ordered by dependencies, not by visual appeal.
 - [x] Correct Actions cache paths to actual Gradle and Cargo dependency locations from `scripts/env_common.sh`.
 - [ ] Validate the revised workflow in a hosted run; determine whether resource headroom prevents runner communication loss and inspect the resulting container diagnostics.
 - [ ] Only after a stable baseline, pursue immutable GHCR builder-image reuse and a measured sccache trial.
+
+
+## CI reliability follow-up — 2026-12-06
+
+1. Validate commit `0837b87d302034d96bd0a9d7705ce4de7803fe8a` in the next ARM64 workflow run: confirm Mozilla reports two parallel jobs and that `libxul.so` links without `OOMKilled`.
+2. If link memory remains too high, inspect fresh telemetry and Mozilla's build profile before changing the container limit or compiler/linker options.
+3. After a successful build, verify the APK's package ID, sole `arm64-v8a` ABI, release certificate fingerprint, and SHA-256. Do not publish it.
+4. Continue with reusable pinned Fedora builder image and safe compiler-cache evaluation only after the corrected build is validated.
