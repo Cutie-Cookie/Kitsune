@@ -243,6 +243,22 @@ The user confirmed on 2026-12-05 that all four repository secrets have been conf
 
 **Decision:** Set `mk_add_options MOZ_PARALLEL_BUILD=2` in `configs/mozconfigs/build.mozconfig`. This uses Mozilla's documented mozconfig mechanism to prevent host-memory detection from overcommitting the smaller container budget.
 
-**Preserved:** Full LTO, `-O3 -ftree-vectorize`, Rust optimization, security/STL hardening, stripping, pinned source revisions, signing configuration, and ARM64-only APK packaging. No security control or release optimization was disabled.
+**Preserved at the time:** `-O3 -ftree-vectorize`, Rust optimization, security/STL hardening, stripping, pinned source revisions, signing configuration, and ARM64-only APK packaging. Full LTO was initially retained; repeated link OOM evidence later superseded that part of the configuration (see D-021).
 
-**Validation required:** The next CI run must show Mozilla selecting two jobs and must complete the Gecko link without container OOM. If still insufficient, use new telemetry before any further adjustment; do not disable LTO or lower optimization as a first response.
+**Validation:** Run #34 confirmed Mozilla selected two jobs, but the final `libxul.so` link still exceeded the container memory limit. See D-021 for the evidence-based follow-up.
+
+## D-021 — Disable LTO for Android builds without a real PGO profile
+
+**Context:** ARM64 run #32 (`47633127271`) was OOM-killed while linking `libxul.so` with a 12 GiB container limit. Run #34 (`47645800912`) confirmed `MOZ_PARALLEL_BUILD=2`, but was again OOM-killed at the same link with a 13 GiB limit. Its diagnostics show the container pinned at 13 GiB / 100%, the host's 3 GiB swap exhausted, and Docker reporting `OOMKilled=true`. The linker `basic_ios::clear` message is a downstream symptom.
+
+The run's configure arguments explicitly included `--enable-lto=full`; the environment and compiler flags also included `MOZ_LTO=full` and `-flto=full`. No `--enable-profile-use` or `--enable-profile-generate` argument was present, so this was not a profile-driven PGO build even though `MOZ_PGO=1` appeared in the configure environment.
+
+**Decision:** Do not force LTO for Kitsune Android builds until a real, validated PGO profile-use pipeline exists. Remove `-flto=full` from the inherited compiler-flags default in `scripts/env_common.sh`, and remove the explicit `--enable-lto=full` / `MOZ_LTO=full` settings from `configs/mozconfigs/build.mozconfig`. Keep Mozilla's default LTO-disabled behavior when no LTO option is supplied.
+
+**Reason:** Mozilla's Android build-system decision (Bug 1530057) disabled LTO for non-PGO Android opt builds after measuring a 70–90% build-time regression; shipping PGO builds use LTO with profile data. The pinned Firefox 161.0.1 `lto-pgo.configure` only enables LTO when an LTO option/environment value is supplied, so removing the forced settings disables the memory-intensive link-time optimization rather than silently selecting ThinLTO.
+
+**Preserved:** `-O3 -ftree-vectorize`, Rust `opt-level=3`, stack-clash protection, stack protector, zero-initialized automatic variables, overflow checks, STL hardening, stripping, source pins, signing identity, and the sole `arm64-v8a` ABI.
+
+**Runner policy:** Restore Docker limits to 3 CPUs, 12 GiB RAM, and 14 GiB combined memory+swap to preserve host headroom. Keep Gecko parallelism at two jobs. Do not raise limits again unless fresh telemetry justifies it.
+
+**Validation required:** Run #37 must show no `-flto`/LTO enablement in the effective configure/compiler flags, complete the `libxul.so` link, then reach APK signing and verify package ID, sole ABI, release certificate fingerprint, and SHA-256. This change is not considered successful until the hosted run confirms those checks.
