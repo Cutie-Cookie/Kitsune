@@ -960,3 +960,54 @@ Updated `.github/workflows/kitsune-arm64-build.yml`:
 - Changed only the workflow container memory allowance from `--memory=12g --memory-swap=14g` to `--memory=13g --memory-swap=16g`, retaining 3 CPUs, Gecko configuration, LTO, optimizations, hardening, ABI scope, and signing verification.
 - Source commit: `e6d13c3655e3f1c01757fabb2248cbd0bc152046` — `ci: raise ARM64 linker memory allowance`.
 - No new build was started by the connected integration; no workflow-dispatch operation is exposed. No build success, APK, signature, or device test is claimed. The 13 GiB / 16 GiB allowance is a measured-evidence-based next attempt, but host-level memory pressure remains a risk on a 15 GiB runner.
+
+
+## 2026-12-06 — Diagnose run #34 OOM and remove forced non-PGO Android LTO
+
+### Baseline and run evidence
+
+- Source branch baseline: `dev` at `e6d13c3655e3f1c01757fabb2248cbd0bc152046`.
+- Planning branch was read before the change, including `KITSUNE/README.md`, `RULES.md`, `DECISIONS.md`, `TESTING.md`, `ROADMAP.md`, `FILE_MAP.md`, and `WORK_LOG.md`.
+- Inspected run #34 (`47645800912`), job `146070394423`, and downloaded diagnostic artifact `15990494386` (`kitsune-build.log`, `kitsune-resource.log`).
+- Source acquisition and prebuild succeeded. The compile/sign step reached `toolkit/library/build/libxul.so` and failed at the final link; APK verification and signing were skipped.
+- Diagnostics conclusively report `ContainerExitCode=0 OOMKilled=true MemoryLimit=13958643712`. Resource samples show the container pinned at 13 GiB / 100%, while the 3 GiB host swap was exhausted. The `basic_ios::clear` / clang++ exit-1 output is a downstream symptom of the OOM kill.
+- Mozilla parallelism was already capped at two jobs and the workflow preflight passed. Increasing the container from 12 to 13 GiB did not resolve the single-link peak and left the host with insufficient headroom.
+
+### Root cause refinement and research
+
+- The effective configure output explicitly contained `--enable-lto=full`, `MOZ_LTO=full`, and compiler/linker flags with `-flto=full`.
+- The configure arguments did not contain `--enable-profile-use` or `--enable-profile-generate`; `MOZ_PGO=1` alone did not supply a PGO profile to the build.
+- Inspected the exact pinned Firefox 161.0.1 `build/moz.configure/lto-pgo.configure`. It returns without enabling LTO when no LTO option/environment value is supplied.
+- Reviewed Mozilla Bug 1530057, “Disable Android LTO for non-PGO (opt) builds.” Mozilla's documented Android policy disabled LTO for non-PGO opt builds after a measured 70–90% build-time regression; shipping PGO builds use LTO with profile data.
+- Conclusion: Kitsune's forced Full LTO was not appropriate for this non-profile-driven Android build and was the remaining avoidable source of the excessive link-time memory demand. This does not indicate a keystore, ABI, source-download, or signing failure.
+
+### Source changes on `dev`
+
+1. `365d1def6ecc5aca1f37d2d1f754eaf099efabee` — `build: disable full LTO for Android non-PGO builds`.
+   - Removed only `-flto=full` from `IRONFOX_COMPILER_FLAGS_DEFAULT` in `scripts/env_common.sh`.
+   - Kept `-DNDEBUG`, `-O3`, stack-clash protection, stack protector, zero-initialized automatic variables, and `-fwrapv`.
+2. `bb9243d454b0d57823adefdf95956d4f19ca61e2` — `build: follow Mozilla Android non-PGO LTO policy`.
+   - Removed explicit `--enable-lto='full'` and `export MOZ_LTO='full'` from `configs/mozconfigs/build.mozconfig`.
+   - Kept `--enable-optimize='-O3 -ftree-vectorize'`, Rust optimization level 3, two-job parallelism, hardening, and stripping.
+3. `1c0f4847f85e62f3cc498427d1405420906ae130` — `ci: restore runner headroom after disabling non-PGO LTO`.
+   - Restored `.github/workflows/kitsune-arm64-build.yml` Docker limits to 3 CPUs, 12 GiB RAM, and 14 GiB combined memory+swap. This reserves more capacity for the hosted runner and avoids repeating the 13 GiB / host-swap exhaustion condition.
+
+### Static validation and automatic run
+
+- Read all three changed files back from `dev` and verified the final branch head is `1c0f4847f85e62f3cc498427d1405420906ae130`.
+- Static assertions passed: no `-flto=full` remains in the compiler-flags default; no `--enable-lto` or `MOZ_LTO` override remains in `build.mozconfig`; `MOZ_PARALLEL_BUILD=2`, `-O3 -ftree-vectorize`, hardening flags, ARM64-only `./scripts/build.sh arm64`, and release signer fingerprint verification remain present.
+- Push-triggered run #35 (`47659485217`) for the first source commit and run #36 (`47659488530`) for the second were automatically cancelled by the workflow concurrency group as later commits arrived. Run #37 (`47659493432`) started automatically for final source commit `1c0f4847f85e62f3cc498427d1405420906ae130`; at the last check it was `in_progress`. No manual dispatch was requested or performed.
+- No run #37 build, APK, signing, or artifact success is claimed yet. Continue monitoring this exact run. Confirm the effective configure/compiler flags do not contain LTO, the `libxul.so` link completes, then verify package ID `dev.kitsune.browser`, sole ABI `arm64-v8a`, the established certificate fingerprint, and APK SHA-256. Do not publish the artifact.
+
+### Planning notebook updates
+
+- `KITSUNE/README.md` current source reference updated in planning commit `e3fc92c684ad8b0d04028f0b9c0ac7ebeaed6a32`.
+- `KITSUNE/DECISIONS.md` updated D-017 and added D-021 in planning commit `b20f5079f88984528a7a93be71a5b6fcef828d01`.
+- `KITSUNE/FILE_MAP.md` records the three changed source paths in planning commit `2bfcf08616bbae2f1b298acb588156677ed45cc6`.
+- `KITSUNE/TESTING.md` records run #34 evidence and the next validation gates in planning commit `52f95f73014c96f9c2e0f9d2e1e9289198500372`.
+- `KITSUNE/ROADMAP.md` now prioritizes validation of automatic run #37 in planning commit `d901c273997e9a3dddb94d95d0f6f66e3355ba01`.
+
+### Risks and next step
+
+- Disabling LTO changes the optimization strategy from the inherited IronFox default; it aligns with Mozilla's Android non-PGO policy, but runtime/performance and final binary behavior still require build and device validation.
+- If the no-LTO link still OOMs, inspect the new link resource profile before changing limits again. Do not re-enable LTO or weaken hardening as an unmeasured workaround.
