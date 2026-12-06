@@ -947,3 +947,16 @@ Updated `.github/workflows/kitsune-arm64-build.yml`:
 - Verified `dev` points to this commit and fetched the workflow back. Workflow run listing and commit-specific run lookup still show no new run.
 - The GitHub integration has file-write capability but no workflow-dispatch operation. The API run list remains at #31; no build is claimed to have started. GitHub Actions dispatch is still blocked by the integration's missing capability.
 - No YAML parser, hosted workflow validation, compilation, signing, APK, or device test has been run. The workflow has only been read back and statically inspected.
+
+
+## 2026-12-06 — Diagnose run #32 linker OOM and raise container allowance
+
+- Source branch head before change: `f0c84a40fa1a9add9f8b928df27422c22c337e16`.
+- Read `KITSUNE/README.md`, `KITSUNE/RULES.md`, and current `WORK_LOG.md` before source modification.
+- Inspected workflow run #32 (`47633127271`), job `146030018714`, and downloaded diagnostic artifact `15985000604`.
+- Run #32 was the correct manual dispatch on branch `dev`, commit `f0c84a40fa1a9add9f8b928df27422c22c337e16`. Preflight, disk cleanup, cache restore, container image build, signing-input preparation, source acquisition, and prebuild all succeeded. Failure occurred during ARM64 compilation/linking at `toolkit/library/build/libxul.so`.
+- Exact failure: linker command exit code 1 following `Failed to hack ../../../dist/bin/libxul.so: basic_ios::clear: iostream error`. Diagnostic artifact showed Docker `OOMKilled=true`, container memory limit 12 GiB, peak observed use 12 GiB / 100%; runner host had 15 GiB RAM and 3 GiB swap. This confirms memory exhaustion; the iostream error is downstream, not an independent confirmed cause.
+- The existing `MOZ_PARALLEL_BUILD=2` preflight passed, so limiting parallel jobs alone did not keep the final link below 12 GiB.
+- Changed only the workflow container memory allowance from `--memory=12g --memory-swap=14g` to `--memory=13g --memory-swap=16g`, retaining 3 CPUs, Gecko configuration, LTO, optimizations, hardening, ABI scope, and signing verification.
+- Source commit: `e6d13c3655e3f1c01757fabb2248cbd0bc152046` — `ci: raise ARM64 linker memory allowance`.
+- No new build was started by the connected integration; no workflow-dispatch operation is exposed. No build success, APK, signature, or device test is claimed. The 13 GiB / 16 GiB allowance is a measured-evidence-based next attempt, but host-level memory pressure remains a risk on a 15 GiB runner.
